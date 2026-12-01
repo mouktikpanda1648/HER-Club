@@ -43,15 +43,9 @@
       height: 100%;
       object-fit: cover;
       object-position: center;
-      filter: grayscale(100%) brightness(0.42) contrast(1.25);
-      transition: filter 0.45s ease, transform 0.45s ease;
       z-index: 1;
     }
 
-    .channel-hero-banner:hover img {
-      filter: grayscale(0%) brightness(1.12) contrast(1.1);
-      transform: scale(1.05);
-    }
 
     /* Semi-transparent Architectural Box for High Contrast */
     .channel-title-box {
@@ -63,13 +57,8 @@
       border: 2px solid rgba(255, 255, 255, 0.85);
       padding: 1.05rem 2.5rem;
       text-align: center;
-      transition: background-color 0.35s ease, border-color 0.35s ease, transform 0.35s ease;
-    }
-
-    .channel-hero-banner:hover .channel-title-box {
       background: rgba(10, 10, 12, 0.45);
       border-color: #ffffff;
-      transform: scale(0.92);
     }
 
     /* Title matching the H letter behavior: Gradient first -> White with Black Border on hover */
@@ -84,24 +73,12 @@
       user-select: none;
 
       /* Default: Exact H gradient fill */
-      background: var(--g-h-vertical);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      -webkit-text-stroke: 0px transparent;
-      paint-order: stroke fill;
+     
+      color: #000000;
 
-      transition: color 0.35s ease, -webkit-text-stroke 0.35s ease;
     }
 
     /* Hover: Solid white with crisp black border (mirrors .channel:hover .channel-her-svg) */
-    .channel-hero-banner:hover .channel-hero-title {
-      background: none;
-      -webkit-background-clip: border-box;
-      background-clip: border-box;
-      color: #ffffff;
-      -webkit-text-stroke: 2.5px #000000;
-    }
 
     /* Content Area Below Banner with Respective Channel Gradient Box */
     .channel-content-wrap {
