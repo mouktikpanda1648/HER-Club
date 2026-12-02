@@ -89,21 +89,24 @@
   ];
 
   const PEOPLE = [
-    { name: 'Dr. Faculty Lead', role: 'Faculty mentor', initials: 'DR', photo: 'images/leads/Lead1.png', grad: 'var(--g-h)', desc: 'Computer vision, image processing and intelligent sensing.', mail: '#' },
-    { name: 'Dr. Faculty lead', role: 'Faculty mentor', initials: 'SM', photo: 'images/leads/Lead2.png', grad: 'var(--g-r)', desc: 'Spintronics, nanoelectronics, quantum materials and hardware security.', mail: '#' },
-    { name: 'Student Lead', role: 'Higher studies', initials: 'HS', photo: 'images/leads/Lead3.png', grad: 'var(--g-e)', desc: 'Add a short line about this person and what they help students with.', mail: '#' },
-    { name: 'Student Lead', role: 'Research & entrepreneurship', initials: 'RE', photo: 'images/leads/Lead4.png', grad: 'linear-gradient(135deg,#3b2414,#a8842c 55%,#fdeeb4)', desc: 'Add a short line about this person and what they help students with.', mail: '#' }
+    { name: 'Dr. Faculty Name', role: 'Faculty mentor', initials: 'DR', photo: 'images/leads/Lead1.png', grad: 'var(--g-h)', desc: 'Computer vision, image processing and intelligent sensing.', mail: '#' },
+    { name: 'Dr. Faculty Name', role: 'Faculty mentor', initials: 'SM', photo: 'images/leads/Lead2.png', grad: 'var(--g-r)', desc: 'Spintronics, nanoelectronics, quantum materials and hardware security.', mail: '#' },
+    { name: 'Student Name', role: 'Lead &middot Research & entrepreneurship', initials: 'HS', photo: 'images/leads/Lead3.png', grad: 'var(--g-e)', desc: 'Add a short line about this person and what they help students with.', mail: '#' },
+    { name: 'Student Name', role: 'Lead &middot Higher studies', initials: 'RE', photo: 'images/leads/Lead4.png', grad: 'linear-gradient(135deg,#3b2414,#a8842c 55%,#fdeeb4)', desc: 'Add a short line about this person and what they help students with.', mail: '#' }
   ];
 
   const PARTNERS = [
-    ['ISI', 'Indian Statistical Institute', 'Kolkata', 'images/logos/isi.png'],
-    ['IMMT', 'CSIR-IMMT', 'Bhubaneswar', 'images/logos/immt.png'],
-    ['NDRI', 'ICAR-NDRI', 'Karnal', 'images/logos/ndri.png'],
-    ['TIFR', 'TIFR', 'Hyderabad', 'images/logos/tifr.png'],
-    ['SOA', 'Siksha \u2018O\u2019 Anusandhan', 'Deemed University', 'images/logos/soa.png'],
-    ['IBM', 'IBM Research India', 'Industry', 'images/logos/ibm.png'],
-    ['IISc', 'IISc', 'Bengaluru', 'images/logos/iisc.png']
-  ];
+  ['C-DAC', 'Centre for Development of Advanced Computing', 'Bengaluru', 'images/logos/cdac_bangalore.png'],
+  ['FZ Jülich', 'Forschungszentrum Jülich', 'Germany', 'images/logos/fz_juelich.png'],
+  ['IIIT-Delhi', 'Indraprastha Institute of Information Technology', 'Delhi', 'images/logos/iiit_delhi.png'],
+  ['IIIT Hyderabad', 'International Institute of Information Technology', 'Hyderabad', 'images/logos/iiit_hyderabad.png'],
+  ['IIT Delhi', 'Indian Institute of Technology', 'Delhi', 'images/logos/iit_delhi.png'],
+  ['IIT Jammu', 'Indian Institute of Technology', 'Jammu', 'images/logos/iit_jammu.png'],
+  ['IIT Kharagpur', 'Indian Institute of Technology', 'Kharagpur', 'images/logos/iit_kharagpur.png'],
+  ['IIT Madras', 'Indian Institute of Technology', 'Chennai', 'images/logos/iit_madras.png'],
+  ['IPR', 'Institute for Plasma Research', 'Gandhinagar', 'images/logos/ipr_gandhinagar.png'],
+  ['MPG', 'Max-Planck-Gesellschaft', 'Hamburg', 'images/logos/mpi_hamburg.png']
+];
 
   /* ---------- ANNOUNCEMENT MARQUEE (Bootstrap Collapse driven) ---------- */
   const annTrack = $('#announcementTrack');
@@ -389,6 +392,7 @@
   }));
 
   /* ---------- HERO: cursor glow ---------- */
+  
   const hero = $('.hero'), glow = $('#heroGlow');
   if (!reduced && matchMedia('(pointer:fine)').matches) {
     hero.addEventListener('pointermove', e => {
@@ -397,7 +401,26 @@
       glow.style.setProperty('--my', (e.clientY - r.top) + 'px');
     });
   }
-
+/* ---------- HERO: rotating tagline questions ---------- */
+  const heroQEl = $('#heroQuestion');
+  const HERO_LINES = [
+    'From being placed to being <span class="grad-text">irreplaceable.</span>',
+    'Why pursue an <span class="grad-text">MS or PhD abroad?</span>',
+    'Where to find <span class="grad-text">internships abroad?</span>',
+    'How to build a <span class="grad-text">funded deep-tech startup?</span>'
+  ];
+  if (heroQEl && !reduced) {
+    let qIdx = 0;
+    setInterval(() => {
+      if (window.scrollY > window.innerHeight * 0.6) return;
+      heroQEl.classList.add('is-swapping');
+      setTimeout(() => {
+        qIdx = (qIdx + 1) % HERO_LINES.length;
+        heroQEl.innerHTML = HERO_LINES[qIdx];
+        heroQEl.classList.remove('is-swapping');
+      }, 140);
+    }, 2600);
+  }
   /* ---------- VanillaTilt.js ---------- */
   function initTilt(elements, opts = {}) {
     if (reduced || !window.VanillaTilt || !elements.length || !matchMedia('(pointer:fine)').matches) return;

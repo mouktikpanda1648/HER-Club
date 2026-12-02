@@ -529,6 +529,21 @@ a{color:inherit}
   letter-spacing:.04em;text-transform:uppercase;
   margin:clamp(18px,3.5vh,36px) 0 0;
   padding-inline:0.75rem;
+  transition:opacity 0.35s ease, transform 0.35s ease;
+}
+.tagline.is-swapping{
+  opacity:0;
+  transform:translateY(6px);
+}
+.hero-cta-wrap{
+  margin-top:clamp(16px,2.8vh,28px);
+}
+.btn-grad.hero-cta{
+  padding:0.62rem 1.15rem;
+  font-size:0.86rem;
+  font-weight:700;
+  letter-spacing:0.08em;
+  font-family:var(--mono);
 }
 .grad-text{background:var(--g-r);-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200% 100%;animation:shimmer 6s ease-in-out infinite alternate}
 .grad-text.warm{background-image:linear-gradient(90deg,#ffb000,#f26b1d 25%,#e0353a 50%,#8a59b5 75%,#3b8cff)}
@@ -706,7 +721,7 @@ a{color:inherit}
 }
 
 .marquee{overflow:hidden;margin:1.25rem 0 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
-.marquee-track{display:flex;gap:3.5rem;width:max-content;animation:scroll 38s linear infinite}
+.marquee-track{display:flex;gap:3.5rem;width:max-content;animation:scroll 18s linear infinite}
 .marquee:hover .marquee-track{animation-play-state:paused}
 @keyframes scroll{to{transform:translateX(-50%)}}
 .partner{display:flex;align-items:center;gap:.8rem;filter:grayscale(1);opacity:.82;transition:filter .3s,opacity .3s;white-space:nowrap}

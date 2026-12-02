@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Blog · Quantum Information &amp; Computation · HER Club</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+
+  <!-- Scientific Markdown Extensions (Marked, KaTeX, Highlight.js, Mermaid) -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+
+  <!-- Global HER Club Styles + Modular Blog Stylesheet -->
+  <link href="../style.css" rel="stylesheet" />
+  <link href="blog.css" rel="stylesheet" />
+</head>
+<body class="bg-grid blog-page-shell" style="--g-domain: var(--g-h);">
+
+  <!-- Dark/Light Mode Button (Matches quantum.html & ../style.css) -->
+  <button type="button" class="theme-toggle-btn floating-theme-toggle" id="themeToggle" aria-label="Switch to dark mode" title="Toggle light/dark theme">
+    <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
+  </button>
+
+  <!-- TOP FULL-WIDTH BANNER (Uses other_pages/images/blogSamp.png) -->
+  <header class="blog-hero-banner">
+    <img src="images/blogSamp.png" alt="Blog Banner" class="blog-hero-bg" onerror="this.style.display='none'" />
+    <div class="blog-hero-tint" aria-hidden="true"></div>
+
+    <div class="blog-hero-content">
+      <h1 class="blog-hero-title">BLOG HEADER</h1>
+      <div class="blog-hero-meta">
+        <a href="#profile-arman-rath" class="blog-author-link" aria-label="View Arman Rath's Profile" title="View Profile">
+          <span>ARMAN RATH</span>
+          <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+        </a>
+        <span class="meta-sep">|</span>
+        <span>27 Nov 2026</span>
+      </div>
+      <div class="blog-hero-tags">
+        <span>Quantum Cryptography</span>
+        <span>PQC</span>
+        <span>IBM QISKIT</span>
+        <span>PQC</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN TWO-COLUMN CONTENT AREA -->
+  <main class="blog-page-main">
+    <div class="container-xxl">
+      <div class="blog-split-grid">
+
+        <!-- LEFT COLUMN: Rendered Scientific Markdown Blog Content -->
+        <article class="markdown-article-col">
+          <div class="markdown-body" id="markdownRenderTarget"></div>
+        </article>
+
+        <!-- RIGHT COLUMN: Recent Blog Articles (Other Articles Only) -->
+        <aside class="blog-aside">
+          <h2 class="aside-sec-title">RECENT BLOG ARTICLES</h2>
+
+          <div class="blog-list-col">
+            <article class="blog-card-item">
+              <h3 class="blog-card-title">Lattice-Based Cryptography &amp; NIST PQC</h3>
+              <div class="blog-card-meta">
+                <a href="#profile-arman-rath" class="card-author-link" aria-label="View Arman Rath's Profile" title="View Profile">
+                  <span>Arman Rath</span>
+                  <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+                </a>
+                <span>24 November 2026</span>
+              </div>
+              <div class="pill-tags">
+                <span>Quantum Cryptography</span>
+                <span>PQC</span>
+                <span>ML-KEM</span>
+              </div>
+            </article>
+
+            <article class="blog-card-item">
+              <h3 class="blog-card-title">Quantum Random Number Generation on Qiskit</h3>
+              <div class="blog-card-meta">
+                <a href="#profile-arman-rath" class="card-author-link" aria-label="View Arman Rath's Profile" title="View Profile">
+                  <span>Arman Rath</span>
+                  <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+                </a>
+                <span>19 November 2026</span>
+              </div>
+              <div class="pill-tags">
+                <span>IBM QISKIT</span>
+                <span>Quantum Circuits</span>
+                <span>QKD</span>
+              </div>
+            </article>
+
+            <article class="blog-card-item">
+              <h3 class="blog-card-title">Noise Mitigation in NISQ Quantum Processors</h3>
+              <div class="blog-card-meta">
+                <a href="#profile-arman-rath" class="card-author-link" aria-label="View Arman Rath's Profile" title="View Profile">
+                  <span>Arman Rath</span>
+                  <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+                </a>
+                <span>12 November 2026</span>
+              </div>
+              <div class="pill-tags">
+                <span>NISQ Algorithms</span>
+                <span>IBM QISKIT</span>
+              </div>
+            </article>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Backend-Injected Raw Markdown Content -->
+  <textarea id="blogMarkdownSource" hidden>
+# BLOG HEADING
+
+[TOC]
+
+> [!ABSTRACT]
+> This technical note demonstrates **BB84 Quantum Key Distribution** state preparation on **IBM Qiskit**, evaluating theoretical Quantum Bit Error Rate (QBER) thresholds[^1] and hybrid post-quantum encapsulation using ML-KEM-768[^2].
+
+Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since 1966, when designers at Letraset and James Mosley, the librarian at St Bride Printing Library in London, took a 1914 Cicero translation and scrambled it to make dummy text for Letraset's Body Type sheets. It has survived not only many decades, but also the leap into electronic typesetting, remaining ==essentially unchanged==.
+
+![Quantum Circuit Entanglement Diagram](images/quantum_ban.png "Simulated BB84 Quantum State Preparation")
+
+## Circuit Synthesis & Basis Reconciliation
+
+When simulating **BB84 Quantum Key Distribution** in **IBM Qiskit**, Alice encodes classical bits into non-orthogonal quantum states across the rectilinear ($Z$) and diagonal ($X$) bases before transmitting them over a quantum channel:
+
+$$|+\rangle = \frac{1}{\sqrt{2}}(|0\rangle + |1\rangle), \qquad |-\rangle = \frac{1}{\sqrt{2}}(|0\rangle - |1\rangle) \tag{1}$$
+
+> [!THEOREM] No-Cloning Theorem (Wootters–Zurek, 1982)
+> There exists no unitary operator $U$ capable of copying an arbitrary unknown quantum state $|\psi\rangle$ such that $U(|\psi\rangle \otimes |0\rangle) = |\psi\rangle \otimes |\psi\rangle$ for all $|\psi\rangle \in \mathcal{H}$.
+
+```python
+from qiskit import QuantumCircuit
+
+# Prepare qubit in diagonal superposition state |+>
+qc = QuantumCircuit(1, 1)
+qc.h(0)
+qc.barrier()
+qc.measure(0, 0)
+print(qc.draw())
+```
+
+### Protocol Transmission Pipeline
+
+```mermaid
+flowchart LR
+    A["Alice: Random Bits & Bases (Z / X)"] --> B["Quantum Channel (Fiber / Free-Space)"]
+    B --> C["Bob: Random Basis Measurement"]
+    C --> D["Classical Sifting & QBER Check"]
+    D --> E["Hybrid ML-KEM-768 Key Derivation"]
+```
+
+<details>
+<summary>Expand Derivation: Intercept-Resend QBER Bound</summary>
+
+When an eavesdropper (Eve) measures in a randomly chosen basis, she guesses incorrectly with probability $P = 0.5$. In those instances, Bob's subsequent measurement in Alice's original basis yields an inverted bit with conditional probability $0.5$, producing an overall error rate:
+
+$$\text{QBER}_{\text{Eve}} = \frac{1}{2} \times \frac{1}{2} = 0.25 \quad (25\%)$$
+
+</details>
+
+### Protocol Benchmarks & Checklist
+
+| Metric | Ideal Channel | With Intercept-Resend Eve | Status |
+| :--- | :---: | :---: | :--- |
+| Key Sifting Efficiency | $50.0\%$ | $50.0\%$ | Verified |
+| Expected QBER | $< 1.5\%$ | $\approx 25.0\%$ | Alert Triggered |
+| Post-Quantum Hybrid | $\text{ML-KEM-768}$ | $\text{ML-KEM-768}$ | Active |
+
+- [x] Initialize 1024-shot `AerSimulator` backend
+- [x] Verify sifted key correlation across matching bases
+- [ ] Benchmark lattice-based key encapsulation overhead
+
+[^1]: C. H. Bennett and G. Brassard, *"Quantum cryptography: Public key distribution and coin tossing,"* Proceedings of IEEE International Conference on Computers, Systems and Signal Processing, pp. 175–179, 1984.
+[^2]: NIST FIPS 203, *"Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM),"* National Institute of Standards and Technology, 2024.
+  </textarea>
+
+  <!-- Modular Blog Renderer & Theme Script -->
+  <script src="blog.js"></script>
+</body>
+</html>
