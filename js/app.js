@@ -1,7 +1,7 @@
 /* ==========================================================================
    HER Club · SPA Bootstrap Entrypoint (js/app.js)
    Imports the runtime `basePath` and initializes the vanilla History Router
-   with clean, semantic, query-parameter-free routes mapped 1-to-1 to views/.
+   with clean, query-parameter-free routes mapped 1-to-1 to views/.
    ========================================================================== */
 import { basePath } from './base-path.js';
 import Router from '../components/router.js';
@@ -9,38 +9,53 @@ import Router from '../components/router.js';
 export const ROUTES = {
   '/': {
     view: 'home',
-    title: 'HER Club · IIIT Bhubaneswar',
+    title: 'HER Club · IIIT Bhubaneswar — Higher Studies, Entrepreneurship, Research',
     navKey: 'home'
   },
   '/login': {
     view: 'login',
-    title: 'Sign In · HER Club',
+    title: 'Member Sign In · HER Club',
     navKey: 'login'
   },
   '/profile': {
     view: 'profile',
     title: 'Student Profile · HER Club',
-    navKey: 'profile'
+    navKey: 'profile',
+    requiresAuth: true
+  },
+  '/profile/:studentId': {
+    view: 'profile',
+    title: 'Student Profile · HER Club',
+    navKey: 'profile',
+    requiresAuth: false
   },
   '/matchmaking': {
     view: 'matchmaking',
     title: 'R&D Internship Matchmaking · HER Club',
-    navKey: 'matchmaking'
+    navKey: 'matchmaking',
+    requiresAuth: true
   },
   '/resources': {
     view: 'resources',
-    title: 'Resource Hub · HER Club',
-    navKey: 'resources'
+    title: 'Resource Folder · HER Club',
+    navKey: 'resources',
+    requiresAuth: true
   },
   '/blog': {
     view: 'blog',
-    title: 'Research Blogs · HER Club',
-    navKey: 'blog'
+    title: 'Research Blog · HER Club',
+    navKey: 'blogs'
+  },
+  '/blog/:slug': {
+    view: 'blog',
+    title: 'Research Blog · HER Club',
+    navKey: 'blogs'
   },
   '/blog-editor': {
     view: 'blog-editor',
     title: 'Blog Studio · HER Club',
-    navKey: 'editor'
+    navKey: 'editor',
+    requiresAuth: true
   },
   '/higher-studies': {
     view: 'higher-studies',
@@ -74,7 +89,7 @@ export const ROUTES = {
   },
   '/hardware-security': {
     view: 'hardware-security',
-    title: 'Hardware Security & Cryptography · HER Club',
+    title: 'Hardware Security & Cybersecurity · HER Club',
     navKey: 'domains'
   },
   '/nanoelectronics-vlsi': {
@@ -84,12 +99,12 @@ export const ROUTES = {
   },
   '/spintronics': {
     view: 'spintronics',
-    title: 'Spintronics · HER Club',
+    title: 'Spintronics & Quantum Materials · HER Club',
     navKey: 'domains'
   },
   '/robotics': {
     view: 'robotics',
-    title: 'Robotics & Autonomous Systems · HER Club',
+    title: 'Robotics, Drones & Autonomous Systems · HER Club',
     navKey: 'domains'
   }
 };
@@ -108,10 +123,19 @@ function bootstrapApp() {
       view: 'not-found',
       title: '404 · Page Not Found · HER Club',
       navKey: ''
-    }
+    },
+    isAuthenticated: () => Boolean(window.HerAuth && window.HerAuth.isLoggedIn()),
+    authEventName: 'herclub:auth-changed',
+    authFallbackRoute: '/'
   });
 
   window.herApp = { basePath, router };
+
+  const navbar = document.querySelector('her-navbar');
+  if (navbar) {
+    navbar.setAttribute('base-path', basePath);
+  }
+
   router.init();
 }
 

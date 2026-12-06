@@ -1,51 +1,45 @@
 /* ==========================================================================
    HER Club · Light-DOM Fixed <her-navbar> Web Component (components/her-navbar.js)
-   Renders directly in Light DOM (no Shadow DOM) so style.css and Bootstrap apply.
-   Fixed at top across ALL pages beneath the 6px scroll progress bar.
-   On mobile (<= 991.98px), hides smoothly while scrolling down and reappears
-   when scrolling up or when scrolling stops.
-   Configures via HTML attributes:
-     - active-page="home|domains|channels|matchmaking|resources|editor|profile|login"
-     - base-path="./" | "../" | "../../"
-     - transparent (boolean attribute for hero-overlay styling on index.html)
-     - no-theme-toggle
+   Renders directly in Light DOM (no Shadow DOM) so style.css & Bootstrap apply.
+   Supports clean SPA routing ([data-route]) with runtime basePath resolution
+   across root and GitHub Pages subpath deployments.
    ========================================================================== */
 (function (global) {
   'use strict';
 
-  function detectBasePrefix() {
+  function detectBasePath() {
+    if (global.herApp && global.herApp.basePath) {
+      return global.herApp.basePath;
+    }
     if (typeof document !== 'undefined') {
       const scriptEl = document.currentScript ||
-        document.querySelector('script[src*="components/her-navbar.js"]') ||
-        document.querySelector('script[src*="components/navbar.js"]');
-      if (scriptEl) {
-        const rawSrc = scriptEl.getAttribute('src') || '';
-        const idx = rawSrc.indexOf('components/');
-        if (idx !== -1) return rawSrc.slice(0, idx);
+        document.querySelector('script[src*="components/her-navbar.js"]');
+      if (scriptEl && scriptEl.src) {
+        try {
+          const path = new URL('..', scriptEl.src).pathname;
+          return path.endsWith('/') ? path : `${path}/`;
+        } catch (_) {}
       }
     }
-    const path = (global.location && global.location.pathname) || '';
-    if (/\/(?:domains|profiles|channels)\//.test(path)) return '../';
-    if (/\/other_pages\/[^/]+\//.test(path)) return '../../';
-    return './';
+    return '/';
   }
 
-  const DEFAULT_PREFIX = detectBasePrefix();
+  const DEFAULT_BASE_PATH = detectBasePath();
 
   const CHANNEL_ITEMS = [
-    { label: 'Higher Studies', icon: 'bi-mortarboard', path: 'channels/higher_studies.html' },
-    { label: 'Entrepreneurship', icon: 'bi-rocket-takeoff', path: 'channels/entrepreneurship.html' },
-    { label: 'Research & Dev', icon: 'bi-journal-code', path: 'channels/research_and_dev.html' }
+    { label: 'Higher Studies', icon: 'bi-mortarboard', route: '/higher-studies' },
+    { label: 'Entrepreneurship', icon: 'bi-rocket-takeoff', route: '/entrepreneurship' },
+    { label: 'Research & Dev', icon: 'bi-journal-code', route: '/research-and-dev' }
   ];
 
   const DOMAIN_ITEMS = [
-    { label: 'Quantum Technology', icon: 'bi-cpu', slug: 'quantum' },
-    { label: 'AI & Computer Vision', icon: 'bi-eye', slug: 'ai_vision' },
-    { label: 'Geoscience & Remote Sensing', icon: 'bi-globe-americas', slug: 'remote_sensing' },
-    { label: 'Hardware Security', icon: 'bi-shield-lock', slug: 'hardware_security' },
-    { label: 'Nanoelectronics & VLSI', icon: 'bi-motherboard', slug: 'nanoelectronics_vlsi' },
-    { label: 'Spintronics', icon: 'bi-magnet', slug: 'spintronics' },
-    { label: 'Robotics & Drones', icon: 'bi-robot', slug: 'robotics' }
+    { label: 'Quantum Technology', icon: 'bi-cpu', route: '/quantum' },
+    { label: 'AI & Computer Vision', icon: 'bi-eye', route: '/ai-vision' },
+    { label: 'Geoscience & Remote Sensing', icon: 'bi-globe-americas', route: '/remote-sensing' },
+    { label: 'Hardware Security', icon: 'bi-shield-lock', route: '/hardware-security' },
+    { label: 'Nanoelectronics & VLSI', icon: 'bi-motherboard', route: '/nanoelectronics-vlsi' },
+    { label: 'Spintronics', icon: 'bi-magnet', route: '/spintronics' },
+    { label: 'Robotics & Drones', icon: 'bi-robot', route: '/robotics' }
   ];
 
   function escapeHtml(str) {
@@ -103,40 +97,31 @@
     }
   }
 
-  function applyTheme(theme, dispatch = false) {
-    const isDark = theme === 'dark';
+  function applyTheme(theme, emitEvent = false) {
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('data-theme', theme);
       if (document.body && document.body.hasAttribute('data-theme')) {
         document.body.setAttribute('data-theme', theme);
       }
-      const metaTheme = document.querySelector('meta[name="theme-color"]');
-      if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0d0d0f' : '#1b1b1b');
-
-      document.querySelectorAll('[data-her-theme-icon], #themeIcon').forEach(icon => {
-        icon.className = isDark ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+      document.querySelectorAll('[data-her-theme-icon]').forEach(icon => {
+        icon.className = theme === 'dark' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
       });
-      document.querySelectorAll('[data-her-theme-toggle], #themeToggle').forEach(btn => {
-        btn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+      document.querySelectorAll('[data-her-theme-toggle]').forEach(btn => {
+        btn.setAttribute('aria-label', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
       });
-      const legacyLabel = document.getElementById('themeLabel');
-      if (legacyLabel) legacyLabel.textContent = isDark ? 'Light' : 'Dark';
     }
-    if (dispatch && typeof global.dispatchEvent === 'function' && typeof global.CustomEvent === 'function') {
+    if (emitEvent && typeof global.dispatchEvent === 'function' && typeof global.CustomEvent === 'function') {
       global.dispatchEvent(new global.CustomEvent('her-theme-change', { detail: { theme } }));
     }
   }
 
   function ensureGlobalScrollProgress() {
-    if (typeof document === 'undefined') return;
-    if (!document.querySelector('.scroll-progress-track')) {
+    if (typeof document === 'undefined' || !document.body) return;
+    if (!document.getElementById('progress') && !document.querySelector('.scroll-progress-track')) {
       const track = document.createElement('div');
       track.className = 'scroll-progress-track';
       track.setAttribute('aria-hidden', 'true');
-      const bar = document.createElement('div');
-      bar.className = 'scroll-progress';
-      bar.id = 'herScrollProgress';
-      track.appendChild(bar);
+      track.innerHTML = '<div class="scroll-progress" id="progress"></div>';
       document.body.insertAdjacentElement('afterbegin', track);
     }
   }
@@ -144,9 +129,9 @@
   function updateScrollProgress() {
     if (typeof document === 'undefined') return;
     const doc = document.documentElement;
-    const maxScroll = Math.max(1, doc.scrollHeight - (global.innerHeight || doc.clientHeight || 0));
     const y = global.scrollY || doc.scrollTop || 0;
-    const pct = Math.max(0, Math.min(100, (y / maxScroll) * 100));
+    const denom = Math.max(1, doc.scrollHeight - doc.clientHeight);
+    const pct = Math.max(0, Math.min(100, (y / denom) * 100));
     doc.style.setProperty('--scroll-pct', `${pct.toFixed(2)}%`);
 
     document.querySelectorAll('.site-nav.her-navbar-shell.is-transparent').forEach(navEl => {
@@ -156,32 +141,43 @@
 
   class HerNavbar extends HTMLElement {
     static get observedAttributes() {
-      return ['active-page', 'active', 'base-path', 'transparent', 'no-theme-toggle', 'mode'];
+      return ['active-page', 'active', 'base-path', 'transparent', 'no-theme-toggle'];
     }
 
     constructor() {
       super();
+      this._navHidden = false;
       this._lastScrollY = 0;
       this._scrollStopTimer = null;
-      this._navHidden = false;
+
       this._onAuthChange = () => this.render();
       this._onThemeChange = (e) => {
         if (e && e.detail && e.detail.theme) applyTheme(e.detail.theme, false);
       };
       this._onStorage = (e) => {
-        if (!e || e.key === 'herclub_user' || e.key === 'her-auth-user') this.render();
-        if (e && e.key === 'her-theme') applyTheme(getSavedTheme(), false);
+        if (!e || e.key === 'herclub_user' || e.key === 'her-auth-user' || e.key === 'her-theme') {
+          if (e && e.key === 'her-theme') applyTheme(getSavedTheme(), false);
+          this.render();
+        }
       };
       this._onScroll = () => this._handleScroll();
       this._onScrollEnd = () => this._handleScrollStop();
       this._onResize = () => this._handleResize();
+      this._onDocPointerDown = (e) => {
+        const userMenu = this.querySelector('.her-user-menu');
+        if (userMenu && !userMenu.contains(e.target)) {
+          userMenu.classList.remove('is-open');
+          userMenu.querySelector('.her-profile-trigger')?.setAttribute('aria-expanded', 'false');
+        }
+      };
     }
 
     connectedCallback() {
       ensureGlobalScrollProgress();
       this._syncBodyOffset();
-      this._lastScrollY = (global.scrollY || (typeof document !== 'undefined' && document.documentElement.scrollTop) || 0);
       this.render();
+      this._lastScrollY = global.scrollY || 0;
+
       global.addEventListener('herclub:auth-changed', this._onAuthChange);
       global.addEventListener('her-auth-change', this._onAuthChange);
       global.addEventListener('her-theme-change', this._onThemeChange);
@@ -189,6 +185,8 @@
       global.addEventListener('scroll', this._onScroll, { passive: true });
       global.addEventListener('scrollend', this._onScrollEnd, { passive: true });
       global.addEventListener('resize', this._onResize, { passive: true });
+      document.addEventListener('pointerdown', this._onDocPointerDown);
+
       applyTheme(getSavedTheme(), false);
       updateScrollProgress();
     }
@@ -201,6 +199,7 @@
       global.removeEventListener('scroll', this._onScroll);
       global.removeEventListener('scrollend', this._onScrollEnd);
       global.removeEventListener('resize', this._onResize);
+      document.removeEventListener('pointerdown', this._onDocPointerDown);
       if (this._scrollStopTimer) {
         clearTimeout(this._scrollStopTimer);
         this._scrollStopTimer = null;
@@ -286,74 +285,114 @@
       this._lastScrollY = y;
 
       if (delta < -4) {
-        // Scrolling up -> reveal immediately
         if (this._scrollStopTimer) {
           clearTimeout(this._scrollStopTimer);
           this._scrollStopTimer = null;
         }
         this._setNavHidden(false);
       } else if (delta > 4) {
-        // Scrolling down -> hide and reveal shortly after stopping
         this._setNavHidden(true);
-        if (this._scrollStopTimer) clearTimeout(this._scrollStopTimer);
-        this._scrollStopTimer = setTimeout(() => {
-          this._scrollStopTimer = null;
-          if (!this._hasOpenMenu()) this._setNavHidden(false);
-        }, 280);
       }
+
+      if (this._scrollStopTimer) clearTimeout(this._scrollStopTimer);
+      this._scrollStopTimer = setTimeout(() => {
+        this._scrollStopTimer = null;
+        this._setNavHidden(false);
+      }, 280);
     }
 
     _getBasePath() {
-      const raw = this.getAttribute('base-path');
-      if (raw !== null) {
-        if (raw === '' || raw === './') return raw === './' ? './' : '';
-        return raw.endsWith('/') ? raw : `${raw}/`;
+      const attr = this.getAttribute('base-path');
+      if (attr !== null && attr.trim() !== '') {
+        const raw = attr.trim();
+        if (raw.startsWith('/')) return raw.endsWith('/') ? raw : `${raw}/`;
       }
-      return DEFAULT_PREFIX;
+      if (global.herApp && global.herApp.basePath) {
+        return global.herApp.basePath;
+      }
+      return DEFAULT_BASE_PATH;
     }
 
-    _resolve(path) {
+    _resolveAsset(assetPath) {
       const base = this._getBasePath();
-      const normalized = String(path || '').replace(/^\/+/, '');
-      if (base === './') return `./${normalized}`;
-      return `${base}${normalized}`;
+      const clean = String(assetPath || '').replace(/^\/+/, '');
+      return `${base}${clean}`;
+    }
+
+    _routeHref(route) {
+      const base = this._getBasePath();
+      const clean = String(route || '/').trim();
+      if (clean === '/') return base;
+      return `${base}${clean.replace(/^\/+/, '')}`;
     }
 
     _getLinks(isLoggedIn, isHomePage) {
-      const homeAnchor = (id) => (isHomePage ? `#${id}` : this._resolve(`index.html#${id}`));
-
       const channelDropdown = CHANNEL_ITEMS.map(c => ({
         label: c.label,
         icon: c.icon,
-        href: this._resolve(c.path)
+        route: c.route,
+        href: this._routeHref(c.route)
       }));
 
-      const activePage = (this.getAttribute('active-page') || this.getAttribute('active') || '').trim().toLowerCase();
-      const isDomainsPage = activePage === 'domains';
       const domainDropdown = DOMAIN_ITEMS.map(d => ({
         label: d.label,
         icon: d.icon,
-        href: this._resolve(`domains/domain.html?d=${encodeURIComponent(d.slug)}`),
-        spa: isDomainsPage
+        route: d.route,
+        href: this._routeHref(d.route)
       }));
+
+      const homeSectionItem = (key, label, sectionId) => ({
+        key,
+        label,
+        route: '/',
+        href: this._routeHref('/'),
+        scrollTarget: sectionId
+      });
 
       if (isLoggedIn) {
         return [
-          { key: 'home', label: 'Home', href: this._resolve('index.html') },
-          { key: 'domains', label: 'Domains', href: this._resolve('domains/domain.html?d=quantum'), dropdown: domainDropdown },
-          { key: 'channels', label: 'Channels', href: homeAnchor('channels'), dropdown: channelDropdown },
-          { key: 'matchmaking', label: 'Matchmaking', href: this._resolve('other_pages/matchmaking/matchmaking.html') },
-          { key: 'resources', label: 'Resources', href: this._resolve('other_pages/resource_page/resources.html') }
+          homeSectionItem('home', 'Home', isHomePage ? 'top' : ''),
+          {
+            key: 'domains',
+            label: 'Domains',
+            route: '/quantum',
+            href: this._routeHref('/quantum'),
+            dropdown: domainDropdown
+          },
+          {
+            key: 'channels',
+            label: 'Channels',
+            route: '/',
+            href: this._routeHref('/'),
+            scrollTarget: 'channels',
+            dropdown: channelDropdown
+          },
+          { key: 'matchmaking', label: 'Matchmaking', route: '/matchmaking', href: this._routeHref('/matchmaking') },
+          { key: 'resources', label: 'Resources', route: '/resources', href: this._routeHref('/resources') }
         ];
       }
 
       return [
-        { key: 'home', label: 'Home', href: isHomePage ? '#top' : this._resolve('index.html') },
-        { key: 'domains', label: 'Domains', href: isHomePage ? '#domains' : this._resolve('domains/domain.html?d=quantum'), dropdown: domainDropdown },
-        { key: 'channels', label: 'Channels', href: homeAnchor('channels'), dropdown: channelDropdown },
-        { key: 'partners', label: 'Partners', href: homeAnchor('partners') },
-        { key: 'perks', label: 'Perks', href: homeAnchor('perks') },
-        { key: 'people', label: 'People', href: homeAnchor('people') }
+        homeSectionItem('home', 'Home', 'top'),
+        {
+          key: 'domains',
+          label: 'Domains',
+          route: '/',
+          href: this._routeHref('/'),
+          scrollTarget: 'domains',
+          dropdown: domainDropdown
+        },
+        {
+          key: 'channels',
+          label: 'Channels',
+          route: '/',
+          href: this._routeHref('/'),
+          scrollTarget: 'channels',
+          dropdown: channelDropdown
+        },
+        homeSectionItem('partners', 'Partners', 'partners'),
+        homeSectionItem('perks', 'Perks', 'perks'),
+        homeSectionItem('people', 'People', 'people')
       ];
     }
 
@@ -375,7 +414,7 @@
           ? `<ul class="her-nav-dropdown">
               ${item.dropdown.map(sub => `
                 <li>
-                  <a class="her-dropdown-link" href="${escapeHtml(sub.href)}"${sub.spa ? ' data-link="true" data-spa="true"' : ''}>
+                  <a class="her-dropdown-link" href="${escapeHtml(sub.href)}" data-route="${escapeHtml(sub.route)}">
                     <i class="bi ${escapeHtml(sub.icon)}" aria-hidden="true"></i>
                     <span>${escapeHtml(sub.label)}</span>
                   </a>
@@ -384,9 +423,10 @@
             </ul>`
           : '';
 
+        const scrollAttr = item.scrollTarget ? ` data-scroll="${escapeHtml(item.scrollTarget)}"` : '';
         return `
           <li class="nav-item her-nav-item${hasDropdown ? ' has-dropdown' : ''}">
-            <a class="nav-link${active === item.key ? ' active' : ''}" href="${escapeHtml(item.href)}"${hasDropdown ? ' aria-haspopup="true" aria-expanded="false"' : ''}>
+            <a class="nav-link${active === item.key ? ' active' : ''}" href="${escapeHtml(item.href)}" data-route="${escapeHtml(item.route)}"${scrollAttr}${hasDropdown ? ' aria-haspopup="true" aria-expanded="false"' : ''}>
               <span>${escapeHtml(item.label)}</span>
               ${hasDropdown ? '<i class="bi bi-chevron-down her-nav-caret" aria-hidden="true"></i>' : ''}
             </a>
@@ -407,42 +447,64 @@
 
       const displayName = user ? (user.name ? user.name.split(' ')[0] : user.student_id || 'Profile') : '';
       const initials = user ? getInitials(user.name || user.student_id) : '';
+      const editorHref = this._routeHref('/blog-editor');
+      const profileHref = this._routeHref('/profile');
+      const loginHref = this._routeHref('/login');
 
+      // Desktop: Blog Editor Bootstrap icon + Profile button with Dropdown (View Profile + Logout)
       const desktopAuthHtml = isLoggedIn
         ? `
-          <a href="${escapeHtml(this._resolve('other_pages/blog_editor/editor.html'))}"
+          <a href="${escapeHtml(editorHref)}"
+             data-route="/blog-editor"
              class="her-icon-action-btn her-desktop-auth${active === 'editor' ? ' active' : ''}"
              aria-label="Create Blog"
              title="Create Blog">
             <i class="bi bi-pencil-square" aria-hidden="true"></i>
           </a>
-          <a href="${escapeHtml(this._resolve('profiles/student_profile.html'))}"
-             class="her-user-pill her-desktop-auth${active === 'profile' ? ' active' : ''}"
-             title="View student profile (${escapeHtml(user.student_id || '')})">
-            <span class="her-user-avatar" aria-hidden="true">${escapeHtml(initials)}</span>
-            <span>${escapeHtml(displayName)}</span>
-          </a>
-          <button type="button" class="her-logout-btn her-desktop-auth" data-her-logout="true" title="Sign out">
-            <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
-            <span>Logout</span>
-          </button>
+          <div class="her-nav-item has-dropdown her-user-menu her-desktop-auth">
+            <button type="button"
+               class="her-user-pill her-profile-trigger${active === 'profile' ? ' active' : ''}"
+               aria-haspopup="true"
+               aria-expanded="false"
+               title="Account menu (${escapeHtml(user.student_id || '')})">
+              <span class="her-user-avatar" aria-hidden="true">${escapeHtml(initials)}</span>
+              <span>${escapeHtml(displayName)}</span>
+              <i class="bi bi-chevron-down her-nav-caret" aria-hidden="true"></i>
+            </button>
+            <ul class="her-nav-dropdown her-user-dropdown">
+              <li>
+                <a class="her-dropdown-link" href="${escapeHtml(profileHref)}" data-route="/profile">
+                  <i class="bi bi-person-badge" aria-hidden="true"></i>
+                  <span>Student Profile</span>
+                </a>
+              </li>
+              <li>
+                <button type="button" class="her-dropdown-link her-dropdown-logout" data-her-logout="true">
+                  <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                  <span>Logout</span>
+                </button>
+              </li>
+            </ul>
+          </div>
         `
         : `
-          <a href="${escapeHtml(this._resolve('login.html'))}" class="btn nav-cta her-desktop-auth">
+          <a href="${escapeHtml(loginHref)}" data-route="/login" class="btn nav-cta her-desktop-auth">
             <span>Sign In / Join</span>
           </a>
         `;
 
+      // Mobile: keep inline Create Blog icon + Profile pill + explicit Logout button inside drawer
       const mobileAuthHtml = isLoggedIn
         ? `
           <div class="her-mobile-auth">
-            <a href="${escapeHtml(this._resolve('other_pages/blog_editor/editor.html'))}"
+            <a href="${escapeHtml(editorHref)}"
+               data-route="/blog-editor"
                class="her-icon-action-btn${active === 'editor' ? ' active' : ''}"
                aria-label="Create Blog"
                title="Create Blog">
               <i class="bi bi-pencil-square" aria-hidden="true"></i>
             </a>
-            <a href="${escapeHtml(this._resolve('profiles/student_profile.html'))}" class="her-user-pill">
+            <a href="${escapeHtml(profileHref)}" data-route="/profile" class="her-user-pill">
               <span class="her-user-avatar" aria-hidden="true">${escapeHtml(initials)}</span>
               <span>${escapeHtml(user.name || 'Profile')} (${escapeHtml(user.student_id || '')})</span>
             </a>
@@ -454,7 +516,7 @@
         `
         : `
           <div class="her-mobile-auth">
-            <a href="${escapeHtml(this._resolve('login.html'))}" class="btn nav-cta">
+            <a href="${escapeHtml(loginHref)}" data-route="/login" class="btn nav-cta">
               <span>Sign In / Join</span>
             </a>
           </div>
@@ -463,8 +525,8 @@
       this.innerHTML = `
         <nav class="navbar navbar-expand-lg site-nav her-navbar-shell${transpClass}" id="nav" aria-label="Primary navigation">
           <div class="container-fluid px-2 px-sm-3 px-lg-4 her-navbar-inner">
-            <a class="navbar-brand brand" href="${escapeHtml(isHomePage ? '#top' : this._resolve('index.html'))}" aria-label="HER Club home">
-              <img src="${escapeHtml(this._resolve('images/iiitbbsr_logo.png'))}" alt="IIIT Bhubaneswar" class="nav-iiit-logo">
+            <a class="navbar-brand brand" href="${escapeHtml(this._routeHref('/'))}" data-route="/" data-scroll="top" aria-label="HER Club home">
+              <img src="${escapeHtml(this._resolveAsset('assets/images/iiitbbsr_logo.png'))}" alt="IIIT Bhubaneswar" class="nav-iiit-logo">
               <span class="nav-logo-sep" aria-hidden="true"></span>
               <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
               <span>HER</span>
@@ -516,11 +578,25 @@
 
       this.querySelectorAll('[data-her-logout="true"]').forEach(btn => {
         btn.addEventListener('click', () => {
+          const userMenu = this.querySelector('.her-user-menu');
+          userMenu?.classList.remove('is-open');
+          if (collapse) collapse.classList.remove('is-open');
+          if (toggler) toggler.setAttribute('aria-expanded', 'false');
           performLogout();
         });
       });
 
-      this.querySelectorAll('.her-nav-item.has-dropdown > .nav-link').forEach(link => {
+      const userMenu = this.querySelector('.her-user-menu');
+      const userTrigger = this.querySelector('.her-profile-trigger');
+      if (userMenu && userTrigger) {
+        userTrigger.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const open = userMenu.classList.toggle('is-open');
+          userTrigger.setAttribute('aria-expanded', String(open));
+        });
+      }
+
+      this.querySelectorAll('.her-nav-list > .her-nav-item.has-dropdown > .nav-link').forEach(link => {
         link.addEventListener('click', (e) => {
           if (global.innerWidth <= 991) {
             const li = link.parentElement;
@@ -536,7 +612,7 @@
         });
       });
 
-      this.querySelectorAll('.her-dropdown-link, .her-nav-item:not(.has-dropdown) > .nav-link').forEach(link => {
+      this.querySelectorAll('.her-dropdown-link, .her-nav-item:not(.has-dropdown) > .nav-link, .her-user-pill[data-route]').forEach(link => {
         link.addEventListener('click', () => {
           if (collapse) collapse.classList.remove('is-open');
           if (toggler) toggler.setAttribute('aria-expanded', 'false');

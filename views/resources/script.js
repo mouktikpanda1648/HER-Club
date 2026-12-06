@@ -1,0 +1,302 @@
+/* ==========================================================================
+   HER Club · Resource Folder View (views/resources/script.js)
+   Class-based SPA view with AbortController teardown and modal handlers.
+   ========================================================================== */
+import { mountViewStyles } from '../../lib/view-styles.js';
+
+const HEX_THEMES = {
+  internship: {
+    grad: 'linear-gradient(135deg, #06281c, #1db954 55%, #ffff8a)',
+    glow: 'radial-gradient(240px circle at 50% 18%, rgba(29, 185, 84, 0.14), transparent 72%)',
+    stops: ['#06281c', '#18864b', '#d9f99d'],
+    iconPath: 'M60 32 24 46l36 14 29-11.3V64h6V46L60 32Zm-20 26.2v12.1c0 6.7 9 11.7 20 11.7s20-5 20-11.7V58.2L60 66 40 58.2Z'
+  },
+  lecture: {
+    grad: 'var(--g-e)',
+    glow: 'radial-gradient(240px circle at 50% 18%, rgba(179, 24, 47, 0.14), transparent 72%)',
+    stops: ['#12151f', '#b3182f', '#ffc2ab'],
+    iconPath: 'M60 22a30 30 0 1 0 0 60 30 30 0 0 0 0-60Zm0 53a23 23 0 1 1 0-46 23 23 0 0 1 0 46Zm-7-35 21 12-21 12V40Z'
+  },
+  reading: {
+    grad: 'var(--g-h)',
+    glow: 'radial-gradient(240px circle at 50% 18%, rgba(74, 163, 184, 0.15), transparent 72%)',
+    stops: ['#00122b', '#004b93', '#f9d27a'],
+    iconPath: 'M42 25h25l14 14v37a4 4 0 0 1-4 4H42a4 4 0 0 1-4-4V29a4 4 0 0 1 4-4Zm23 5v11h11L65 30ZM47 50v4h26v-4H47Zm0 9v4h26v-4H47Zm0 9v4h17v-4H47Z'
+  },
+  essential: {
+    grad: 'var(--g-r)',
+    glow: 'radial-gradient(240px circle at 50% 18%, rgba(248, 87, 208, 0.15), transparent 72%)',
+    stops: ['#1a1450', '#9c36b5', '#ffc2c8'],
+    iconPath: 'm60 23 8.8 17.8 19.7 2.9-14.3 13.9 3.4 19.6L60 68l-17.6 9.2 3.4-19.6-14.3-13.9 19.7-2.9L60 23Z'
+  },
+  amber: {
+    grad: 'linear-gradient(135deg, #3b2414, #a8842c 55%, #fdeeb4)',
+    glow: 'radial-gradient(240px circle at 50% 18%, rgba(168, 132, 44, 0.15), transparent 72%)',
+    stops: ['#3b2414', '#a8842c', '#fdeeb4'],
+    iconPath: 'M51 37 35 52l16 15 4-4-11-11 11-11-4-4Zm18 0-4 4 11 11-11 11 4 4 16-15-16-15Z'
+  },
+  crimson: {
+    grad: 'linear-gradient(135deg, #4a1050, #b3345f 45%, #f9a35a)',
+    glow: 'radial-gradient(240px circle at 50% 18%, rgba(179, 52, 95, 0.15), transparent 72%)',
+    stops: ['#4a1050', '#b3345f', '#ffd7bf'],
+    iconPath: 'M73 27c-9 1.2-18 6.8-24 14.8l-10 2.2-4.5 8 10.2 3.4 4.5 4.5 3.4 10.2 8-4.5 2.2-10c8-6 13.6-15 14.8-24L73 27Zm-8 16a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9ZM39 65l-4.5 11.5L46 72l-7-7Z'
+  }
+};
+
+const ADMIN_RESOURCES = [
+  {
+    id: 'res-01',
+    theme: 'internship',
+    title: 'INTERNSHIP DOCUMENTS',
+    text: 'Verified cold-email templates, research SOP formats, and summer fellowship trackers for IITs & global labs.',
+    sender: 'R&D Desk',
+    date: 'Dec 02, 2026',
+    url: '#internship-documents'
+  },
+  {
+    id: 'res-02',
+    theme: 'lecture',
+    title: 'LECTURE RECORDINGS',
+    text: 'Full recordings of club workshops, paper-reading sessions, and guest talks with graduate admission chairs.',
+    sender: 'Media Team',
+    date: 'Dec 01, 2026',
+    url: '#lecture-recordings'
+  },
+  {
+    id: 'res-03',
+    theme: 'reading',
+    title: 'READING MATERIALS',
+    text: 'Curated IEEE/arXiv paper bundles, domain primers, and foundational textbooks across all seven verticals.',
+    sender: 'Faculty Mentors',
+    date: 'Nov 29, 2026',
+    url: '#reading-materials'
+  },
+  {
+    id: 'res-04',
+    theme: 'essential',
+    title: 'ESSENTIAL RESOURCES',
+    text: 'IEEE Overleaf paper templates, LaTeX CV starters, grant checklists, and lab onboarding toolkits.',
+    sender: 'HER Club Admin',
+    date: 'Nov 27, 2026',
+    url: '#essential-resources'
+  },
+  {
+    id: 'res-05',
+    theme: 'amber',
+    title: 'QISKIT & ML STARTER KITS',
+    text: 'Reproducible Jupyter notebooks, quantum circuit benchmarks, and computer vision baseline repositories.',
+    sender: 'Quantum & AI Lead',
+    date: 'Nov 24, 2026',
+    url: '#qiskit-ml-kits'
+  },
+  {
+    id: 'res-06',
+    theme: 'crimson',
+    title: 'INCUBATION & GRANT DECKS',
+    text: 'Pitch deck templates, NIDHI-PRAYAS seed grant guidelines, and Indian patent filing handbooks.',
+    sender: 'Entrepreneurship Cell',
+    date: 'Nov 21, 2026',
+    url: '#incubation-decks'
+  },
+  {
+    id: 'res-07',
+    theme: 'internship',
+    title: 'GRE / TOEFL & SOP VAULT',
+    text: 'Semester-by-semester MS/PhD prep timeline, vocabulary decks, and annotated admits SOP samples.',
+    sender: 'Higher Studies Desk',
+    date: 'Nov 18, 2026',
+    url: '#gre-sop-vault'
+  },
+  {
+    id: 'res-08',
+    theme: 'reading',
+    title: 'VLSI & HARDWARE SECURITY',
+    text: 'Verilog/SPICE lab manuals, PUF design notes, and semiconductor workshop slides from industry partners.',
+    sender: 'VLSI Vertical',
+    date: 'Nov 15, 2026',
+    url: '#vlsi-security'
+  }
+];
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function buildHexSvg(themeKey, uid) {
+  const t = HEX_THEMES[themeKey] || HEX_THEMES.reading;
+  const gradId = `hexGrad_${uid}`;
+  return `
+    <svg viewBox="0 0 120 104" aria-hidden="true">
+      <defs>
+        <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="${t.stops[0]}" />
+          <stop offset="52%" stop-color="${t.stops[1]}" />
+          <stop offset="100%" stop-color="${t.stops[2]}" />
+        </linearGradient>
+      </defs>
+      <polygon points="30,2 90,2 118,52 90,102 30,102 2,52" fill="url(#${gradId})" />
+      <path d="${t.iconPath}" fill="#ffffff" />
+    </svg>
+  `;
+}
+
+export default class ResourcesView {
+  constructor({ basePath = '/', container = null, route = '/resources', router = null } = {}) {
+    this.basePath = String(basePath || '/').endsWith('/') ? String(basePath || '/') : `${basePath}/`;
+    this.container = container || document.getElementById('app');
+    this.route = route;
+    this.router = router;
+
+    this._abortController = null;
+    this._unmountStyles = null;
+    this._destroyed = false;
+  }
+
+  $(sel) {
+    return this.container ? this.container.querySelector(sel) : null;
+  }
+
+  _syncThemeButton(theme) {
+    const icon = this.$('#themeIcon');
+    const label = this.$('#themeLabel');
+    if (theme === 'dark') {
+      if (icon) icon.className = 'bi bi-sun-fill';
+      if (label) label.textContent = 'Light';
+    } else {
+      if (icon) icon.className = 'bi bi-moon-stars-fill';
+      if (label) label.textContent = 'Dark';
+    }
+  }
+
+  _applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    this._syncThemeButton(theme);
+    try {
+      localStorage.setItem('her-theme', theme);
+    } catch (_) {}
+    if (typeof window.dispatchEvent === 'function' && typeof window.CustomEvent === 'function') {
+      window.dispatchEvent(new window.CustomEvent('her-theme-change', { detail: { theme } }));
+    }
+  }
+
+  _renderGrid() {
+    const grid = this.$('#resourceGrid');
+    const badge = this.$('#resCountBadge');
+    if (badge) {
+      badge.textContent = `${String(ADMIN_RESOURCES.length).padStart(2, '0')} RESOURCES`;
+    }
+    if (!grid) return;
+
+    grid.innerHTML = ADMIN_RESOURCES.map((item, idx) => {
+      const t = HEX_THEMES[item.theme] || HEX_THEMES.reading;
+      return `
+        <article class="res-box-card"
+          role="button"
+          tabindex="0"
+          data-res-id="${escapeHtml(item.id)}"
+          style="--card-g:${t.grad}; --card-glow:${t.glow};">
+          <div class="res-hex-wrap">${buildHexSvg(item.theme, idx)}</div>
+          <h2 class="res-box-title">${escapeHtml(item.title)}</h2>
+          <p class="res-box-desc">${escapeHtml(item.text)}</p>
+        </article>
+      `;
+    }).join('');
+  }
+
+  _openModal(id) {
+    const item = ADMIN_RESOURCES.find(r => r.id === id);
+    if (!item) return;
+
+    const t = HEX_THEMES[item.theme] || HEX_THEMES.reading;
+    const modal = this.$('#resDetailModal');
+    if (!modal) return;
+    modal.style.setProperty('--modal-g', t.grad);
+
+    if (this.$('#modalResKicker')) this.$('#modalResKicker').textContent = `ADMIN DISPATCH · ${item.date}`;
+    if (this.$('#modalResTitle')) this.$('#modalResTitle').textContent = item.title;
+    if (this.$('#modalResDesc')) this.$('#modalResDesc').textContent = item.text;
+    if (this.$('#modalResSender')) this.$('#modalResSender').textContent = item.sender;
+    if (this.$('#modalResDate')) this.$('#modalResDate').textContent = item.date;
+
+    const link = this.$('#modalResLink');
+    if (link) {
+      link.href = item.url;
+      link.style.setProperty('--g', t.grad);
+    }
+
+    this.$('#resModalBackdrop')?.classList.add('open');
+    modal.classList.add('open');
+  }
+
+  _closeModal() {
+    this.$('#resModalBackdrop')?.classList.remove('open');
+    this.$('#resDetailModal')?.classList.remove('open');
+  }
+
+  async init() {
+    this._destroyed = false;
+    this._abortController = new AbortController();
+    const { signal } = this._abortController;
+
+    this._unmountStyles = await mountViewStyles(this.basePath, 'styles/resources.css', 'resources');
+    if (this._destroyed) return;
+
+    this.router?.hydrateLinks(this.container);
+    this._renderGrid();
+
+    const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+    this._syncThemeButton(currentTheme);
+
+    this.$('#themeToggleBtn')?.addEventListener('click', () => {
+      const curr = document.documentElement.getAttribute('data-theme') || 'light';
+      this._applyTheme(curr === 'dark' ? 'light' : 'dark');
+    }, { signal });
+
+    window.addEventListener('her-theme-change', e => {
+      const next = e.detail && e.detail.theme;
+      if (next === 'dark' || next === 'light') this._syncThemeButton(next);
+    }, { signal });
+
+    const grid = this.$('#resourceGrid');
+    grid?.addEventListener('click', e => {
+      const card = e.target.closest('.res-box-card[data-res-id]');
+      if (card) this._openModal(card.getAttribute('data-res-id'));
+    }, { signal });
+
+    grid?.addEventListener('keydown', e => {
+      const card = e.target.closest('.res-box-card[data-res-id]');
+      if (!card) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        this._openModal(card.getAttribute('data-res-id'));
+      }
+    }, { signal });
+
+    this.$('#resModalBackdrop')?.addEventListener('click', () => this._closeModal(), { signal });
+    this.$('#btnCloseResModal')?.addEventListener('click', () => this._closeModal(), { signal });
+    this.$('#btnDismissResModal')?.addEventListener('click', () => this._closeModal(), { signal });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && this.$('#resDetailModal')?.classList.contains('open')) {
+        this._closeModal();
+      }
+    }, { signal });
+  }
+
+  destroy() {
+    this._destroyed = true;
+    this._closeModal();
+    if (this._abortController) {
+      this._abortController.abort();
+      this._abortController = null;
+    }
+    if (typeof this._unmountStyles === 'function') {
+      this._unmountStyles();
+      this._unmountStyles = null;
+    }
+  }
+}

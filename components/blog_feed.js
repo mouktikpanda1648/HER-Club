@@ -10,48 +10,48 @@
   const DEFAULT_SOURCE = 'json';
   const API_ENDPOINT = '/api/blogs';
 
-  // Embedded fallback used only when fetch('./components/blogs_sample.json') is blocked (e.g. file://)
+  // Embedded fallback used only when fetch is unavailable (e.g. file://)
   const FALLBACK_SAMPLE_BLOGS = [
-    { id: 'blog-qiskit-bb84-01', title: 'Simulating BB84 Quantum Key Distribution on IBM Qiskit', image: 'domains/images/quantum_ban.png', tags: ['Quantum Cryptography', 'IBM Qiskit', 'PQC'], vertical: 'quantum', verticals: ['quantum'], author: { id: 'usr_8f72a9', name: 'Mouktik Panda', student_id: 'B126116' }, created_at: '2026-11-26T10:30:00Z' },
-    { id: 'blog-pqc-lattice-02', title: 'Lattice-Based Cryptography & NIST PQC Migration', image: 'other_pages/blog/images/blogSamp.png', tags: ['Quantum Cryptography', 'PQC'], vertical: 'quantum', verticals: ['quantum'], author: { id: 'usr_4c19d2', name: 'Arman Rath', student_id: 'B125042' }, created_at: '2026-11-22T14:15:00Z' },
-    { id: 'blog-qrng-hadamard-03', title: 'Quantum Random Number Generation Using Hadamard Gates', image: 'domains/images/quantum_ban.png', tags: ['Quantum Cryptography', 'IBM Qiskit', 'PQC'], vertical: 'quantum', verticals: ['quantum'], author: { id: 'usr_8f72a9', name: 'Mouktik Panda', student_id: 'B126116' }, created_at: '2026-11-14T09:00:00Z' },
-    { id: 'blog-vision-fusion-04', title: 'Multimodal Infrared & Visible Image Fusion for Night Surveillance', image: 'domains/images/ai_vision_ban.png', tags: ['Image Fusion', 'Deep Learning', 'Computer Vision'], vertical: 'ai_vision', verticals: ['ai_vision'], author: { id: 'usr_8f72a9', name: 'Mouktik Panda', student_id: 'B126116' }, created_at: '2026-11-25T16:40:00Z' },
-    { id: 'blog-vision-underwater-05', title: 'Correcting Color Cast & Turbidity in Underwater Vision Pipelines', image: 'other_pages/blog/images/blogSamp.png', tags: ['Computer Vision', 'Deep Learning'], vertical: 'ai_vision', verticals: ['ai_vision'], author: { id: 'usr_9a31e4', name: 'Ananya Mohanty', student_id: 'B125088' }, created_at: '2026-11-18T11:20:00Z' },
-    { id: 'blog-vision-edge-06', title: 'Real-Time Assistive Scene Narration on Embedded Edge Devices', image: 'domains/images/ai_vision_ban.png', tags: ['Computer Vision', 'Deep Learning'], vertical: 'ai_vision', verticals: ['ai_vision'], author: { id: 'usr_7b50f1', name: 'Rohan Patnaik', student_id: 'B126019' }, created_at: '2026-11-10T08:45:00Z' },
-    { id: 'blog-hwsec-puf-07', title: 'Designing Noise-Resilient Arbiter PUFs on Xilinx FPGAs', image: 'domains/images/hardware_security_ban.png', tags: ['PUFs', 'TRNG'], vertical: 'hardware_security', verticals: ['hardware_security'], author: { id: 'usr_2d88c3', name: 'Siddharth Nayak', student_id: 'B225034' }, created_at: '2026-11-24T13:10:00Z' },
-    { id: 'blog-hwsec-cpa-08', title: 'Correlation Power Analysis on Unprotected AES Hardware Cores', image: 'other_pages/blog/images/blogSamp.png', tags: ['Side-channel', 'Data Privacy'], vertical: 'hardware_security', verticals: ['hardware_security'], author: { id: 'usr_5e41b7', name: 'Priya Sahoo', student_id: 'B226051' }, created_at: '2026-11-19T15:05:00Z' },
-    { id: 'blog-hwsec-trojan-09', title: 'Detecting Triggered Hardware Trojans via Path-Delay Fingerprinting', image: 'domains/images/hardware_security_ban.png', tags: ['PUFs', 'Side-channel', 'Hardware Trojans'], vertical: 'hardware_security', verticals: ['hardware_security'], author: { id: 'usr_2d88c3', name: 'Siddharth Nayak', student_id: 'B225034' }, created_at: '2026-11-11T17:30:00Z' },
-    { id: 'blog-vlsi-openlane-10', title: 'From Verilog to Tapeout-Ready GDSII Using OpenLane & Sky130', image: 'domains/images/nanoelectronics_vlsi_ban.png', tags: ['Chip Design', 'VLSI', 'ASIC Flow'], vertical: 'nanoelectronics_vlsi', verticals: ['nanoelectronics_vlsi'], author: { id: 'usr_6f12a8', name: 'Debashish Mishra', student_id: 'B225017' }, created_at: '2026-11-23T12:00:00Z' },
-    { id: 'blog-vlsi-systolic-11', title: 'Quantized Matrix Multiplication on Custom RISC-V AI Accelerators', image: 'other_pages/blog/images/blogSamp.png', tags: ['AI Hardware', 'Chip Design', 'VLSI'], vertical: 'nanoelectronics_vlsi', verticals: ['nanoelectronics_vlsi'], author: { id: 'usr_6f12a8', name: 'Debashish Mishra', student_id: 'B225017' }, created_at: '2026-11-16T09:50:00Z' },
-    { id: 'blog-vlsi-mos2-12', title: 'MoS2 & 2D-Channel Nanosheets Beyond Sub-3nm Silicon Scaling', image: 'domains/images/nanoelectronics_vlsi_ban.png', tags: ['AI Hardware', 'VLSI', '2D Materials'], vertical: 'nanoelectronics_vlsi', verticals: ['nanoelectronics_vlsi'], author: { id: 'usr_3a74d9', name: 'Sneha Tripathy', student_id: 'B226073' }, created_at: '2026-11-08T18:10:00Z' },
-    { id: 'blog-rs-sar-flood-13', title: 'Rapid Cyclone Flood Mapping with Sentinel-1 SAR Time Series', image: 'domains/images/remote_sensing_ban.png', tags: ['Satellite Data', 'Disaster'], vertical: 'remote_sensing', verticals: ['remote_sensing'], author: { id: 'usr_1c93e5', name: 'Subham Behera', student_id: 'B125064' }, created_at: '2026-11-21T10:15:00Z' },
-    { id: 'blog-rs-shoreline-14', title: 'Tracking Odisha Shoreline Erosion Using Multispectral Indices', image: 'other_pages/blog/images/blogSamp.png', tags: ['Satellite Data', 'Earth Observation'], vertical: 'remote_sensing', verticals: ['remote_sensing'], author: { id: 'usr_1c93e5', name: 'Subham Behera', student_id: 'B125064' }, created_at: '2026-11-15T14:25:00Z' },
-    { id: 'blog-rs-uhi-15', title: 'Land Surface Temperature & Urban Heat Islands from Landsat-9', image: 'domains/images/remote_sensing_ban.png', tags: ['Disaster', 'Satellite Data'], vertical: 'remote_sensing', verticals: ['remote_sensing'], author: { id: 'usr_8d26f0', name: 'Ritika Dash', student_id: 'B426028' }, created_at: '2026-11-05T07:40:00Z' },
-    { id: 'blog-robotics-px4-16', title: 'Offboard Autonomous Waypoint Control with PX4 & ROS 2', image: 'domains/images/robotics_ban.png', tags: ['Aerial', 'ROS2', 'Autonomous Systems'], vertical: 'robotics', verticals: ['robotics'], author: { id: 'usr_4e62c1', name: 'Ayushman Senapati', student_id: 'B325011' }, created_at: '2026-11-20T11:55:00Z' },
-    { id: 'blog-robotics-vio-17', title: 'Visual-Inertial Odometry for GPS-Denied Indoor Rover Navigation', image: 'other_pages/blog/images/blogSamp.png', tags: ['SLAM', 'ROS2'], vertical: 'robotics', verticals: ['robotics'], author: { id: 'usr_4e62c1', name: 'Ayushman Senapati', student_id: 'B325011' }, created_at: '2026-11-13T16:05:00Z' },
-    { id: 'blog-robotics-lidar-18', title: 'Real-Time 3D Terrain Reconstruction Using UAV LiDAR Payloads', image: 'domains/images/robotics_ban.png', tags: ['Aerial', 'SLAM', 'ROS2'], vertical: 'robotics', verticals: ['robotics'], author: { id: 'usr_9f04a2', name: 'Tanvi Panda', student_id: 'B326045' }, created_at: '2026-11-04T12:35:00Z' },
-    { id: 'blog-spin-mram-19', title: 'Micromagnetic Simulation of Spin-Orbit Torque MRAM Cells', image: 'domains/images/spintronics_ban.png', tags: ['MRAM', 'Spin Logic'], vertical: 'spintronics', verticals: ['spintronics'], author: { id: 'usr_7c58b3', name: 'Pratiksha Swain', student_id: 'B225092' }, created_at: '2026-11-19T09:15:00Z' },
-    { id: 'blog-spin-topo-20', title: 'Surface States in Topological Insulators for Spin-Charge Conversion', image: 'other_pages/blog/images/blogSamp.png', tags: ['Quantum Materials', 'Quantum Devices'], vertical: 'spintronics', verticals: ['spintronics'], author: { id: 'usr_7c58b3', name: 'Pratiksha Swain', student_id: 'B225092' }, created_at: '2026-11-12T15:45:00Z' },
-    { id: 'blog-spin-cryo-21', title: 'Cryogenic Superconducting Spin Valves for Ultra-Low-Power Memory', image: 'domains/images/spintronics_ban.png', tags: ['MRAM', 'Quantum Materials', 'Superconductors'], vertical: 'spintronics', verticals: ['spintronics'], author: { id: 'usr_5b17d6', name: 'Aditya Kar', student_id: 'B226014' }, created_at: '2026-11-02T10:00:00Z' }
+    { id: 'blog-qiskit-bb84-01', title: 'Simulating BB84 Quantum Key Distribution on IBM Qiskit', image: 'assets/images/domains/quantum_ban.png', tags: ['Quantum Cryptography', 'IBM Qiskit', 'PQC'], vertical: 'quantum', verticals: ['quantum'], author: { id: 'usr_8f72a9', name: 'Mouktik Panda', student_id: 'B126116' }, created_at: '2026-11-26T10:30:00Z' },
+    { id: 'blog-pqc-lattice-02', title: 'Lattice-Based Cryptography & NIST PQC Migration', image: 'assets/images/blog/blogSamp.png', tags: ['Quantum Cryptography', 'PQC'], vertical: 'quantum', verticals: ['quantum'], author: { id: 'usr_4c19d2', name: 'Arman Rath', student_id: 'B125042' }, created_at: '2026-11-22T14:15:00Z' },
+    { id: 'blog-qrng-hadamard-03', title: 'Quantum Random Number Generation Using Hadamard Gates', image: 'assets/images/domains/quantum_ban.png', tags: ['Quantum Cryptography', 'IBM Qiskit', 'PQC'], vertical: 'quantum', verticals: ['quantum'], author: { id: 'usr_8f72a9', name: 'Mouktik Panda', student_id: 'B126116' }, created_at: '2026-11-14T09:00:00Z' },
+    { id: 'blog-vision-fusion-04', title: 'Multimodal Infrared & Visible Image Fusion for Night Surveillance', image: 'assets/images/domains/ai_vision_ban.png', tags: ['Image Fusion', 'Deep Learning', 'Computer Vision'], vertical: 'ai_vision', verticals: ['ai_vision'], author: { id: 'usr_8f72a9', name: 'Mouktik Panda', student_id: 'B126116' }, created_at: '2026-11-25T16:40:00Z' },
+    { id: 'blog-vision-underwater-05', title: 'Correcting Color Cast & Turbidity in Underwater Vision Pipelines', image: 'assets/images/blog/blogSamp.png', tags: ['Computer Vision', 'Deep Learning'], vertical: 'ai_vision', verticals: ['ai_vision'], author: { id: 'usr_9a31e4', name: 'Ananya Mohanty', student_id: 'B125088' }, created_at: '2026-11-18T11:20:00Z' },
+    { id: 'blog-vision-edge-06', title: 'Real-Time Assistive Scene Narration on Embedded Edge Devices', image: 'assets/images/domains/ai_vision_ban.png', tags: ['Computer Vision', 'Deep Learning'], vertical: 'ai_vision', verticals: ['ai_vision'], author: { id: 'usr_7b50f1', name: 'Rohan Patnaik', student_id: 'B126019' }, created_at: '2026-11-10T08:45:00Z' },
+    { id: 'blog-hwsec-puf-07', title: 'Designing Noise-Resilient Arbiter PUFs on Xilinx FPGAs', image: 'assets/images/domains/hardware_security_ban.png', tags: ['PUFs', 'TRNG'], vertical: 'hardware_security', verticals: ['hardware_security'], author: { id: 'usr_2d88c3', name: 'Siddharth Nayak', student_id: 'B225034' }, created_at: '2026-11-24T13:10:00Z' },
+    { id: 'blog-hwsec-cpa-08', title: 'Correlation Power Analysis on Unprotected AES Hardware Cores', image: 'assets/images/blog/blogSamp.png', tags: ['Side-channel', 'Data Privacy'], vertical: 'hardware_security', verticals: ['hardware_security'], author: { id: 'usr_5e41b7', name: 'Priya Sahoo', student_id: 'B226051' }, created_at: '2026-11-19T15:05:00Z' },
+    { id: 'blog-hwsec-trojan-09', title: 'Detecting Triggered Hardware Trojans via Path-Delay Fingerprinting', image: 'assets/images/domains/hardware_security_ban.png', tags: ['PUFs', 'Side-channel', 'Hardware Trojans'], vertical: 'hardware_security', verticals: ['hardware_security'], author: { id: 'usr_2d88c3', name: 'Siddharth Nayak', student_id: 'B225034' }, created_at: '2026-11-11T17:30:00Z' },
+    { id: 'blog-vlsi-openlane-10', title: 'From Verilog to Tapeout-Ready GDSII Using OpenLane & Sky130', image: 'assets/images/domains/nanoelectronics_vlsi_ban.png', tags: ['Chip Design', 'VLSI', 'ASIC Flow'], vertical: 'nanoelectronics_vlsi', verticals: ['nanoelectronics_vlsi'], author: { id: 'usr_6f12a8', name: 'Debashish Mishra', student_id: 'B225017' }, created_at: '2026-11-23T12:00:00Z' },
+    { id: 'blog-vlsi-systolic-11', title: 'Quantized Matrix Multiplication on Custom RISC-V AI Accelerators', image: 'assets/images/blog/blogSamp.png', tags: ['AI Hardware', 'Chip Design', 'VLSI'], vertical: 'nanoelectronics_vlsi', verticals: ['nanoelectronics_vlsi'], author: { id: 'usr_6f12a8', name: 'Debashish Mishra', student_id: 'B225017' }, created_at: '2026-11-16T09:50:00Z' },
+    { id: 'blog-vlsi-mos2-12', title: 'MoS2 & 2D-Channel Nanosheets Beyond Sub-3nm Silicon Scaling', image: 'assets/images/domains/nanoelectronics_vlsi_ban.png', tags: ['AI Hardware', 'VLSI', '2D Materials'], vertical: 'nanoelectronics_vlsi', verticals: ['nanoelectronics_vlsi'], author: { id: 'usr_3a74d9', name: 'Sneha Tripathy', student_id: 'B226073' }, created_at: '2026-11-08T18:10:00Z' },
+    { id: 'blog-rs-sar-flood-13', title: 'Rapid Cyclone Flood Mapping with Sentinel-1 SAR Time Series', image: 'assets/images/domains/remote_sensing_ban.png', tags: ['Satellite Data', 'Disaster'], vertical: 'remote_sensing', verticals: ['remote_sensing'], author: { id: 'usr_1c93e5', name: 'Subham Behera', student_id: 'B125064' }, created_at: '2026-11-21T10:15:00Z' },
+    { id: 'blog-rs-shoreline-14', title: 'Tracking Odisha Shoreline Erosion Using Multispectral Indices', image: 'assets/images/blog/blogSamp.png', tags: ['Satellite Data', 'Earth Observation'], vertical: 'remote_sensing', verticals: ['remote_sensing'], author: { id: 'usr_1c93e5', name: 'Subham Behera', student_id: 'B125064' }, created_at: '2026-11-15T14:25:00Z' },
+    { id: 'blog-rs-uhi-15', title: 'Land Surface Temperature & Urban Heat Islands from Landsat-9', image: 'assets/images/domains/remote_sensing_ban.png', tags: ['Disaster', 'Satellite Data'], vertical: 'remote_sensing', verticals: ['remote_sensing'], author: { id: 'usr_8d26f0', name: 'Ritika Dash', student_id: 'B426028' }, created_at: '2026-11-05T07:40:00Z' },
+    { id: 'blog-robotics-px4-16', title: 'Offboard Autonomous Waypoint Control with PX4 & ROS 2', image: 'assets/images/domains/robotics_ban.png', tags: ['Aerial', 'ROS2', 'Autonomous Systems'], vertical: 'robotics', verticals: ['robotics'], author: { id: 'usr_4e62c1', name: 'Ayushman Senapati', student_id: 'B325011' }, created_at: '2026-11-20T11:55:00Z' },
+    { id: 'blog-robotics-vio-17', title: 'Visual-Inertial Odometry for GPS-Denied Indoor Rover Navigation', image: 'assets/images/blog/blogSamp.png', tags: ['SLAM', 'ROS2'], vertical: 'robotics', verticals: ['robotics'], author: { id: 'usr_4e62c1', name: 'Ayushman Senapati', student_id: 'B325011' }, created_at: '2026-11-13T16:05:00Z' },
+    { id: 'blog-robotics-lidar-18', title: 'Real-Time 3D Terrain Reconstruction Using UAV LiDAR Payloads', image: 'assets/images/domains/robotics_ban.png', tags: ['Aerial', 'SLAM', 'ROS2'], vertical: 'robotics', verticals: ['robotics'], author: { id: 'usr_9f04a2', name: 'Tanvi Panda', student_id: 'B326045' }, created_at: '2026-11-04T12:35:00Z' },
+    { id: 'blog-spin-mram-19', title: 'Micromagnetic Simulation of Spin-Orbit Torque MRAM Cells', image: 'assets/images/domains/spintronics_ban.png', tags: ['MRAM', 'Spin Logic'], vertical: 'spintronics', verticals: ['spintronics'], author: { id: 'usr_7c58b3', name: 'Pratiksha Swain', student_id: 'B225092' }, created_at: '2026-11-19T09:15:00Z' },
+    { id: 'blog-spin-topo-20', title: 'Surface States in Topological Insulators for Spin-Charge Conversion', image: 'assets/images/blog/blogSamp.png', tags: ['Quantum Materials', 'Quantum Devices'], vertical: 'spintronics', verticals: ['spintronics'], author: { id: 'usr_7c58b3', name: 'Pratiksha Swain', student_id: 'B225092' }, created_at: '2026-11-12T15:45:00Z' },
+    { id: 'blog-spin-cryo-21', title: 'Cryogenic Superconducting Spin Valves for Ultra-Low-Power Memory', image: 'assets/images/domains/spintronics_ban.png', tags: ['MRAM', 'Quantum Materials', 'Superconductors'], vertical: 'spintronics', verticals: ['spintronics'], author: { id: 'usr_5b17d6', name: 'Aditya Kar', student_id: 'B226014' }, created_at: '2026-11-02T10:00:00Z' }
   ];
 
-  function detectProjectRootPrefix() {
-    if (typeof document === 'undefined') return '';
-    const scriptEl = document.currentScript || document.querySelector('script[src*="components/blog_feed.js"]');
-    if (scriptEl) {
-      const rawSrc = scriptEl.getAttribute('src') || '';
-      const idx = rawSrc.indexOf('components/blog_feed.js');
-      if (idx !== -1) {
-        return rawSrc.slice(0, idx);
+  function detectBasePath() {
+    if (global.herApp && global.herApp.basePath) {
+      return global.herApp.basePath;
+    }
+    if (typeof document !== 'undefined') {
+      const scriptEl = document.currentScript || document.querySelector('script[src*="components/blog_feed.js"]');
+      if (scriptEl && scriptEl.src) {
+        try {
+          const path = new URL('..', scriptEl.src).pathname;
+          return path.endsWith('/') ? path : `${path}/`;
+        } catch (_) {}
       }
     }
-    const path = (global.location && global.location.pathname) || '';
-    if (/\/(?:domains|profiles|channels)\//.test(path)) return '../';
-    if (/\/other_pages\/[^/]+\//.test(path)) return '../../';
-    return '';
+    return '/';
   }
 
-  const ROOT_PREFIX = detectProjectRootPrefix();
+  const ROOT_BASE_PATH = detectBasePath();
 
   class BlogFeed {
     constructor(containerOrSelector, options = {}) {
@@ -68,11 +68,10 @@
         .trim()
         .toLowerCase();
       this.endpoint = options.endpoint || ds.endpoint || BlogFeed.API_ENDPOINT;
-      this.rootPrefix = options.rootPrefix !== undefined ? options.rootPrefix : ROOT_PREFIX;
       const rawBasePath = options.basePath !== undefined
         ? options.basePath
-        : (ds.basePath !== undefined ? ds.basePath : this.rootPrefix);
-      this.basePath = String(rawBasePath || '.').replace(/\/+$/, '') || '.';
+        : (ds.basePath !== undefined ? ds.basePath : ((global.herApp && global.herApp.basePath) || ROOT_BASE_PATH));
+      this.basePath = rawBasePath.endsWith('/') ? rawBasePath : `${rawBasePath}/`;
 
       this.state = {
         t: options.t || (ds.tags ? ds.tags.split(',').map(s => s.trim()).filter(Boolean) : []),
@@ -110,7 +109,7 @@
     }
 
     _sanitizeImageUrl(url) {
-      const trimmed = String(url || '').trim();
+      let trimmed = String(url || '').trim();
       if (!trimmed) return '';
       const lower = trimmed.replace(/[\u0000-\u001F\u007F\s]+/g, '').toLowerCase();
       if (lower.startsWith('javascript:') || lower.startsWith('vbscript:') || lower.startsWith('data:text/html')) {
@@ -119,7 +118,14 @@
       if (/^(?:https?:)?\/\/|^\/|^data:|^blob:|^\.\.?\//i.test(trimmed)) {
         return trimmed;
       }
-      return `${this.rootPrefix}${trimmed}`;
+      if (trimmed.startsWith('domains/images/')) {
+        trimmed = `assets/images/domains/${trimmed.slice('domains/images/'.length)}`;
+      } else if (trimmed.startsWith('other_pages/blog/images/')) {
+        trimmed = `assets/images/blog/${trimmed.slice('other_pages/blog/images/'.length)}`;
+      } else if (trimmed.startsWith('images/')) {
+        trimmed = `assets/${trimmed}`;
+      }
+      return `${this.basePath}${trimmed}`;
     }
 
     _formatDate(rawDate) {
@@ -129,9 +135,14 @@
       return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
     }
 
+    _resolveBlogRoute(id) {
+      const safeId = encodeURIComponent(String(id ?? ''));
+      return `/blog/${safeId}`;
+    }
+
     _resolveBlogUrl(id) {
       const safeId = encodeURIComponent(String(id ?? ''));
-      return `${this.rootPrefix}other_pages/blog/blog.html?id=${safeId}`;
+      return `${this.basePath}blog/${safeId}`;
     }
 
     _bindFilterRow(selectorOrEl) {
@@ -178,6 +189,7 @@
       const a = document.createElement('a');
       a.className = 'blog-entry';
       a.href = this._resolveBlogUrl(item.id);
+      a.setAttribute('data-route', this._resolveBlogRoute(item.id));
 
       const cover = document.createElement('div');
       cover.className = 'blog-cover';
@@ -263,7 +275,7 @@
       }
 
       if (!BlogFeed._samplePromise) {
-        const sampleUrl = `${this.basePath}/components/blogs_sample.json`;
+        const sampleUrl = `${this.basePath}data/blogs_sample.json`;
         BlogFeed._samplePromise = fetch(sampleUrl)
           .then(resp => {
             if (!resp.ok) {

@@ -1,0 +1,47 @@
+<!-- View HTML Fragment: views/blog/template.html -->
+<div class="blog-page-shell" id="blogPageShell" style="--g-domain: var(--g-h);">
+  <!-- TOP FULL-WIDTH BANNER -->
+  <header class="blog-hero-banner">
+    <img src="" alt="Blog Banner" class="blog-hero-bg" id="blogHeroBg" style="display: none;" />
+    <div class="blog-hero-tint" aria-hidden="true"></div>
+
+    <div class="blog-hero-content">
+      <h1 class="blog-hero-title" id="blogHeroTitle">LOADING ARTICLE...</h1>
+      <div class="blog-hero-meta" id="blogHeroMeta"></div>
+      <div class="blog-hero-tags" id="blogHeroTags"></div>
+    </div>
+  </header>
+
+  <!-- MAIN TWO-COLUMN CONTENT AREA -->
+  <div class="blog-page-main">
+    <div class="container-xxl">
+      <!-- Shown if JSON cannot be fetched or user opens a custom local file -->
+      <div id="blogLoadStatus" class="md-callout callout-warning" role="alert" style="display: none; margin-bottom: 1.5rem;">
+        <div class="md-callout-header">
+          <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+          <span>JSON Source Notice</span>
+        </div>
+        <div class="md-callout-body">
+          <p id="blogLoadStatusMsg"></p>
+          <input type="file" id="blogJsonFileInput" accept=".json,application/json" hidden />
+          <button type="button" class="md-copy-btn" id="btnBlogPickJson" style="color: var(--ink); border-color: var(--line); padding: 0.35rem 0.75rem;">
+            <i class="bi bi-folder2-open" aria-hidden="true"></i> Open Blog .json File
+          </button>
+        </div>
+      </div>
+
+      <div class="blog-split-grid">
+        <!-- LEFT COLUMN: Rendered Scientific Markdown Blog Content -->
+        <article class="markdown-article-col">
+          <div class="markdown-body" id="markdownRenderTarget"></div>
+        </article>
+
+        <!-- RIGHT COLUMN: Recent Blog Articles -->
+        <aside class="blog-aside" aria-label="Recent blog articles">
+          <h2 class="aside-sec-title">RECENT BLOG ARTICLES</h2>
+          <div class="blog-list-col" id="blogRecentList"></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</div>

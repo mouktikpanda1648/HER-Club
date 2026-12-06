@@ -232,7 +232,6 @@ export default class MatchmakingView {
     await this._ensureStylesheet();
     if (this._destroyed) return;
 
-    this._syncProfileHeader();
     this._restoreSavedViewMode();
     this._initTheme();
     this._bindEvents();
@@ -328,10 +327,7 @@ export default class MatchmakingView {
       pitchSubmitBtn: this.$('#pitchSubmitBtn'),
       themeToggleBtn: this.$('#themeToggleBtn'),
       themeIcon: this.$('#themeIcon'),
-      themeLabel: this.$('#themeLabel'),
-      matchProfileMonogram: this.$('#matchProfileMonogram'),
-      matchProfileLabel: this.$('#matchProfileLabel'),
-      matchProfileId: this.$('#matchProfileId')
+      themeLabel: this.$('#themeLabel')
     };
   }
 
@@ -353,35 +349,6 @@ export default class MatchmakingView {
       document.head.appendChild(link);
       this._styleEl = link;
     });
-  }
-
-  _syncProfileHeader() {
-    let user = null;
-    try {
-      const raw = window.localStorage &&
-        (window.localStorage.getItem('herclub_user') || window.localStorage.getItem('her-auth-user'));
-      user = raw ? JSON.parse(raw) : null;
-    } catch (_) {
-      user = null;
-    }
-
-    if (!user) return;
-    const { matchProfileMonogram, matchProfileLabel, matchProfileId } = this._dom;
-    if (matchProfileMonogram && user.name) {
-      const initials = user.name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map(part => (part[0] || '').toUpperCase())
-        .join('');
-      if (initials) matchProfileMonogram.textContent = initials;
-    }
-    if (matchProfileLabel && user.name) {
-      matchProfileLabel.textContent = user.name.split(' ')[0];
-    }
-    if (matchProfileId && user.student_id) {
-      matchProfileId.textContent = user.student_id;
-    }
   }
 
   _restoreSavedViewMode() {
@@ -439,8 +406,6 @@ export default class MatchmakingView {
         this._syncThemeButton(next);
       }
     }, { signal });
-
-    window.addEventListener('herclub:auth-changed', () => this._syncProfileHeader(), { signal });
 
     d.dropdownEl?.addEventListener('click', e => {
       const btn = e.target.closest('.dropdown-option[data-tag]');

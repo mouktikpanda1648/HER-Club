@@ -1,0 +1,148 @@
+/* ==========================================================================
+   HER Club · Channel Landing Pages Styles (styles/channels.css)
+   Shared across Higher Studies, Entrepreneurship, and Research & Dev views.
+   ========================================================================== */
+.channel-page-main {
+  --g-channel: var(--g-h);
+  padding: 40px 0 64px;
+  position: relative;
+  z-index: 10;
+}
+
+.channel-hero-banner {
+  position: relative;
+  width: 100%;
+  height: 290px;
+  border-top: 2px solid var(--line);
+  border-bottom: 2px solid var(--line);
+  background: #0a0a0a;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: 0 1.25rem;
+}
+
+.channel-hero-banner img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 1;
+}
+
+.channel-title-box {
+  position: relative;
+  z-index: 2;
+  background: rgba(10, 10, 12, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 2px solid #ffffff;
+  padding: 1.05rem 2.5rem;
+  text-align: center;
+}
+
+.channel-hero-title {
+  font-family: var(--sans);
+  font-weight: 700;
+  font-size: 3.45rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.08;
+  margin: 0;
+  user-select: none;
+  color: #ffffff;
+}
+
+.channel-content-wrap {
+  padding-top: 2.25rem;
+}
+
+.channel-body-card {
+  position: relative;
+  background: var(--surface);
+  border: 2px solid transparent;
+  border-top: 6px solid transparent;
+  border-image: var(--g-channel) 1;
+  padding: 2rem 2.25rem;
+}
+
+.channel-body-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--g-channel);
+  opacity: 0.06;
+  pointer-events: none;
+}
+
+.channel-body-card p {
+  position: relative;
+  z-index: 1;
+  font-family: var(--mono);
+  font-size: 0.96rem;
+  line-height: 1.8;
+  color: var(--ink);
+  margin: 0 0 1.25rem;
+}
+
+.channel-body-card p:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 991.98px) {
+  .channel-hero-banner {
+    height: 240px;
+  }
+  .channel-title-box {
+    padding: 0.9rem 2rem;
+  }
+  .channel-hero-title {
+    font-size: 2.7rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .channel-page-main {
+    padding: 28px 0 48px;
+  }
+  .channel-hero-banner {
+    height: 200px;
+  }
+  .channel-title-box {
+    padding: 0.75rem 1.45rem;
+  }
+  .channel-hero-title {
+    font-size: 2.05rem;
+  }
+  .channel-body-card {
+    padding: 1.4rem 1.35rem;
+  }
+  .channel-body-card p {
+    font-size: 0.9rem;
+    line-height: 1.72;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .channel-hero-banner {
+    height: 170px;
+  }
+  .channel-title-box {
+    padding: 0.65rem 1.15rem;
+    max-width: 92%;
+  }
+  .channel-hero-title {
+    font-size: 1.55rem;
+  }
+  .channel-content-wrap {
+    padding-top: 1.5rem;
+  }
+  .channel-body-card {
+    padding: 1.15rem 1rem;
+  }
+  .channel-body-card p {
+    font-size: 0.85rem;
+  }
+}
