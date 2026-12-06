@@ -2978,8 +2978,17 @@ $$\\text{QBER}_{\\text{Eve}} = \\frac{1}{2} \\times \\frac{1}{2} = 0.25 \\quad (
     const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     try { localStorage.setItem('her-theme', next); } catch {}
     applyTheme(next);
+    window.dispatchEvent(new CustomEvent('her-theme-change', { detail: { theme: next } }));
     if (currentMode === 'present') renderPresentMode();
     if (currentMode === 'code') scheduleCodeLivePreview();
+  });
+
+  window.addEventListener('her-theme-change', (e) => {
+    if (e && e.detail && e.detail.theme) {
+      applyTheme(e.detail.theme);
+      if (currentMode === 'present') renderPresentMode();
+      if (currentMode === 'code') scheduleCodeLivePreview();
+    }
   });
 
   document.getElementById('depWarningClose')?.addEventListener('click', () => {

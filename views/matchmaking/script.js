@@ -1,0 +1,1177 @@
+/* ==========================================================================
+   HER Club · R&D Internship Matchmaking View (views/matchmaking/script.js)
+   Class-based view implementing the standard SPA lifecycle: init() / destroy().
+   All listeners are bound through a single AbortController so destroy()
+   removes every window, document, and DOM handler cleanly without leaks.
+   ========================================================================== */
+
+const VERTICAL_CATALOG = {
+  Quantum: [
+    'Quantum Simulation', 'IBM Qiskit', 'Quantum Cryptography', 'Quantum Key Distribution',
+    'BB84 Protocol', 'Quantum Machine Learning', 'Quantum Error Correction', 'NISQ Algorithms',
+    'Variational Quantum Eigensolver', 'QAOA', 'Quantum Circuits', 'Quantum Networking',
+    'Quantum Entanglement', 'Quantum Random Number Generator', 'Quantum Teleportation', 'Cirq'
+  ],
+  Security: [
+    'Post-Quantum Crypto', 'Lattice-Based Cryptography', 'Hardware Security', 'PUFs',
+    'Hardware Trojans', 'Side-Channel Analysis', 'TRNG', 'Zero-Knowledge Proofs',
+    'Homomorphic Encryption', 'Network Intrusion Detection', 'Embedded Firmware Security',
+    'Blockchain Security', 'Formal Verification', 'Differential Privacy', 'Malware Analysis'
+  ],
+  'AI & Vision': [
+    'Computer Vision', 'Deep Learning', 'Object Tracking', 'Underwater Vision',
+    'Image Fusion', 'Assistive Vision', 'Edge AI', 'Transformer Architectures',
+    'Multimodal Learning', 'Low-Light Enhancement', 'Medical Image Segmentation',
+    '3D Point Cloud', 'Federated Learning', 'Diffusion Models', 'Explainable AI', 'OpenCV'
+  ],
+  VLSI: [
+    'VLSI & Chip Design', '2D Materials', 'Nanoscale Transistors', 'Hardware for AI',
+    'FPGA Prototyping', 'Verilog & SystemVerilog', 'RISC-V Architecture', 'ASIC Design',
+    'Low-Power CMOS', 'Neuromorphic Hardware', 'SPICE Modeling', 'FinFET Devices',
+    'Analog IC Design', 'Memristor Crossbars', 'System-on-Chip'
+  ],
+  Spintronics: [
+    'Spintronics', 'MRAM', 'Topological Materials', 'Superconductors',
+    'Spin Logic', 'Quantum Devices', 'Spin-Orbit Torque', 'Magnetic Tunnel Junctions',
+    'Skyrmions', 'Magnonics', '2D Magnetic Materials', 'Quantum Sensing', 'DFT Simulation'
+  ],
+  Robotics: [
+    'Autonomous Drones', 'Aerial Robotics', 'Perception and Control', 'Autonomous Systems',
+    'SLAM & Navigation', 'ROS2', 'Sensor Fusion', 'Swarm Robotics',
+    'Path Planning', 'Computer-Controlled Actuators', 'Embedded Systems', 'LiDAR Odometry',
+    'Reinforcement Learning Control', 'Unmanned Ground Vehicles'
+  ],
+  'Remote Sensing': [
+    'Remote Sensing', 'Satellite Data', 'Earth Observation', 'Disaster Management',
+    'Environmental Monitoring', 'Hyperspectral Imaging', 'SAR Imagery', 'GIS Analytics',
+    'Coastal Erosion Mapping', 'Climate Modeling', 'Precision Agriculture', 'GNSS Processing'
+  ],
+  'Deep-Tech & Venture': [
+    'Deep-Tech', 'Product Prototyping', 'Patent Drafting', 'Technology Readiness',
+    'Seed Grant Strategy', 'Hardware-Software Co-Design', 'Open-Source Benchmarks',
+    'High-Performance Computing', 'CUDA Acceleration', 'Edge Deployment'
+  ]
+};
+
+const TRENDING_TAG_NAMES = new Set([
+  'IBM Qiskit', 'Post-Quantum Crypto', 'Computer Vision', 'Edge AI',
+  'RISC-V Architecture', 'Hardware Security', 'ROS2', 'Deep-Tech'
+]);
+
+const OFFICIAL_TAGS = Object.entries(VERTICAL_CATALOG).flatMap(([vertical, names]) =>
+  names.map(name => ({
+    name,
+    vertical,
+    trending: TRENDING_TAG_NAMES.has(name)
+  }))
+);
+
+const OFFICIAL_LOOKUP = new Map(OFFICIAL_TAGS.map(tag => [tag.name.toLowerCase(), tag]));
+
+const DEFAULT_STUDENT_TAGS = [
+  { name: 'Quantum Simulation', official: true, vertical: 'Quantum' },
+  { name: 'Computer Vision', official: true, vertical: 'AI & Vision' },
+  { name: 'Post-Quantum Crypto', official: true, vertical: 'Security' },
+  { name: 'IBM Qiskit', official: true, vertical: 'Quantum' },
+  { name: 'Deep-Tech', official: true, vertical: 'Deep-Tech & Venture' }
+];
+
+const PROFESSORS = [
+  {
+    id: 'prof-01',
+    initials: 'SM',
+    name: 'Dr. Subrat Mohanty',
+    dept: 'Associate Professor · Dept. of CSE',
+    vertical: 'Quantum & Cybersecurity',
+    grad: 'var(--g-h)',
+    glow: 'radial-gradient(320px circle at 16% 16%, rgba(74, 163, 184, 0.14), rgba(249, 210, 122, 0.07) 48%, transparent 74%)',
+    isOpen: true,
+    slots: 2,
+    duration: 'Summer / Semester R&D (3–6 Mos)',
+    prereq: 'Python, Linear Algebra or Qiskit basics',
+    bio: 'Investigating lattice-based Post-Quantum Cryptography (PQC), BB84 Quantum Key Distribution simulation, and formal protocol verification.',
+    tags: ['Post-Quantum Crypto', 'IBM Qiskit', 'Quantum Simulation', 'Hardware Security', 'BB84 Protocol']
+  },
+  {
+    id: 'prof-02',
+    initials: 'RP',
+    name: 'Dr. Rashmi Panda',
+    dept: 'Associate Professor · Dept. of CSE',
+    vertical: 'AI & Computer Vision',
+    grad: 'var(--g-r)',
+    glow: 'radial-gradient(320px circle at 16% 16%, rgba(248, 87, 208, 0.13), rgba(107, 63, 192, 0.08) 48%, transparent 74%)',
+    isOpen: true,
+    slots: 3,
+    duration: 'Immediate / Monsoon 2026',
+    prereq: 'PyTorch / OpenCV & strong C++/Python',
+    bio: 'Developing low-light object tracking, underwater image enhancement, and multimodal infrared-visible fusion models for edge deployment.',
+    tags: ['Computer Vision', 'Deep Learning', 'Object Tracking', 'Edge AI', 'OpenCV']
+  },
+  {
+    id: 'prof-03',
+    initials: 'AP',
+    name: 'Dr. Ananya Patnaik',
+    dept: 'Assistant Professor · Dept. of ETC',
+    vertical: 'Quantum Information',
+    grad: 'var(--g-h)',
+    glow: 'radial-gradient(320px circle at 16% 16%, rgba(74, 163, 184, 0.14), rgba(0, 58, 122, 0.07) 48%, transparent 74%)',
+    isOpen: false,
+    slots: 0,
+    duration: 'Reopens January 2027',
+    prereq: 'Quantum Circuits & Variational Algorithms',
+    bio: 'Focuses on noisy intermediate-scale quantum (NISQ) circuit synthesis, error mitigation, and quantum machine learning benchmarks.',
+    tags: ['IBM Qiskit', 'Quantum Simulation', 'NISQ Algorithms', 'Quantum Machine Learning']
+  },
+  {
+    id: 'prof-04',
+    initials: 'BK',
+    name: 'Dr. Bikramaditya Kar',
+    dept: 'Professor · Dept. of ETC',
+    vertical: 'Nanoelectronics & VLSI',
+    grad: 'var(--g-e)',
+    glow: 'radial-gradient(320px circle at 16% 16%, rgba(179, 24, 47, 0.12), rgba(255, 194, 171, 0.09) 48%, transparent 74%)',
+    isOpen: true,
+    slots: 1,
+    duration: '6-Month Lab Internship',
+    prereq: 'Digital Logic, Verilog / SPICE basics',
+    bio: 'Designing low-power hardware accelerators for AI inference, Physical Unclonable Functions (PUFs), and nanoscale transistor modeling.',
+    tags: ['VLSI & Chip Design', 'Hardware Security', 'PUFs', 'RISC-V Architecture', 'Deep-Tech']
+  },
+  {
+    id: 'prof-05',
+    initials: 'SN',
+    name: 'Dr. Smita Nayak',
+    dept: 'Assistant Professor · Dept. of Physics',
+    vertical: 'Spintronics & Quantum Materials',
+    grad: 'var(--g-r)',
+    glow: 'radial-gradient(320px circle at 16% 16%, rgba(248, 87, 208, 0.13), rgba(107, 63, 192, 0.08) 48%, transparent 74%)',
+    isOpen: false,
+    slots: 0,
+    duration: 'Lab Full for Current Cohort',
+    prereq: 'Solid-State Physics & MATLAB/Python',
+    bio: 'Modeling spin-orbit torque MRAM cells, topological insulators, and magnetic tunnel junction sensors for next-gen memory.',
+    tags: ['Spintronics', 'MRAM', 'Quantum Simulation', 'Topological Materials']
+  },
+  {
+    id: 'prof-06',
+    initials: 'DM',
+    name: 'Dr. Debashish Mishra',
+    dept: 'Associate Professor · Dept. of IT',
+    vertical: 'Robotics & Remote Sensing',
+    grad: 'var(--g-e)',
+    glow: 'radial-gradient(320px circle at 16% 16%, rgba(179, 24, 47, 0.12), rgba(255, 194, 171, 0.09) 48%, transparent 74%)',
+    isOpen: true,
+    slots: 2,
+    duration: 'Flexible / 4 Months',
+    prereq: 'ROS2, OpenCV or Geospatial Python',
+    bio: 'Building autonomous aerial mapping pipelines and satellite imagery analytics for coastal disaster monitoring in Odisha.',
+    tags: ['Autonomous Drones', 'Computer Vision', 'Remote Sensing', 'ROS2', 'Satellite Data']
+  }
+];
+
+const STICKY_TOP_OFFSET = 56;
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function highlightMatch(text, query) {
+  const safeText = escapeHtml(text);
+  if (!query) return safeText;
+  const escapedQ = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return safeText.replace(new RegExp(`(${escapedQ})`, 'ig'), '<mark>$1</mark>');
+}
+
+function normalizeTag(raw) {
+  return String(raw || '').replace(/\s+/g, ' ').trim();
+}
+
+export default class MatchmakingView {
+  constructor({ basePath = '/', container = null, route = '/matchmaking', router = null } = {}) {
+    this.basePath = basePath.endsWith('/') ? basePath : `${basePath}/`;
+    this.container = container || document.getElementById('app') || document;
+    this.route = route;
+    this.router = router;
+
+    this._abortController = null;
+    this._resizeObserver = null;
+    this._rafId = null;
+    this._styleEl = null;
+    this._destroyed = false;
+
+    // View state
+    this.selectedTags = DEFAULT_STUDENT_TAGS.map(t => ({ ...t }));
+    this.statusFilter = 'all';
+    this.sortMode = 'best-match';
+    this.viewMode = 'cards';
+    this.highlightedIndex = -1;
+    this.currentDropdownItems = [];
+    this.activeModalProf = null;
+
+    // Sticky console measurement state
+    this.slotTop = 0;
+    this.isStuck = false;
+    this.lastScrollY = 0;
+    this.directionAnchorY = 0;
+    this.scrollTicking = false;
+    this.openedAtScrollY = null;
+
+    this._dom = {};
+  }
+
+  async init() {
+    this._destroyed = false;
+    this._abortController = new AbortController();
+
+    this._cacheElements();
+    await this._ensureStylesheet();
+    if (this._destroyed) return;
+
+    this._syncProfileHeader();
+    this._restoreSavedViewMode();
+    this._initTheme();
+    this._bindEvents();
+
+    this._syncTagRowPlacement(false);
+    this._renderSelectedTags();
+    this._renderQuickTrending();
+    this._renderExtensionContent();
+    this._renderProfessors();
+    this._syncSlotMetrics();
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (!this._destroyed) this._syncSlotMetrics();
+      });
+    }
+  }
+
+  destroy() {
+    this._destroyed = true;
+
+    if (this._abortController) {
+      this._abortController.abort();
+      this._abortController = null;
+    }
+
+    if (this._resizeObserver) {
+      this._resizeObserver.disconnect();
+      this._resizeObserver = null;
+    }
+
+    if (this._rafId !== null) {
+      cancelAnimationFrame(this._rafId);
+      this._rafId = null;
+    }
+
+    this._closePitchModal();
+    this._closeDropdown();
+    this._closeConsoleExtension();
+
+    if (this._styleEl && this._styleEl.parentNode) {
+      this._styleEl.parentNode.removeChild(this._styleEl);
+      this._styleEl = null;
+    }
+
+    this.activeModalProf = null;
+    this.currentDropdownItems = [];
+    this._dom = {};
+  }
+
+  /* --------------------------------------------------------------------------
+     DOM & Lifecycle Helpers
+     -------------------------------------------------------------------------- */
+  $(selector, root = this.container) {
+    return root ? root.querySelector(selector) : null;
+  }
+
+  $$(selector, root = this.container) {
+    return root ? [...root.querySelectorAll(selector)] : [];
+  }
+
+  _cacheElements() {
+    this._dom = {
+      stickySlot: this.$('#consoleStickySlot'),
+      consoleBox: this.$('#tagConsoleBox'),
+      selectedTagsRow: this.$('#selectedTagsRow'),
+      consoleTopRow: this.$('.console-top-row', this.$('#tagConsoleBox')),
+      extensionBody: this.$('#consoleExtensionBody'),
+      searchInput: this.$('#unifiedTagSearch'),
+      dropdownEl: this.$('#tagDropdown'),
+      searchContainer: this.$('#tagSearchContainer'),
+      stickyExpandBtn: this.$('#stickyExpandBtn'),
+      extSearchInput: this.$('#extTagSearch'),
+      extSuggestionsWrap: this.$('#extSuggestionsWrap'),
+      extActiveTags: this.$('#extActiveTags'),
+      quickTrendStrip: this.$('#quickTrendStrip'),
+      statusFilterGroup: this.$('#statusFilterGroup'),
+      stickyStatusSelect: this.$('#stickyStatusSelect'),
+      stickySortSelect: this.$('#stickySortSelect'),
+      sortFacultySelect: this.$('#sortFacultySelect'),
+      viewToggleGroup: this.$('#viewToggleGroup'),
+      professorsGrid: this.$('#professorsGrid'),
+      emptyMatchBox: this.$('#emptyMatchBox'),
+      resultsSummaryText: this.$('#resultsSummaryText'),
+      pitchModal: this.$('#pitchModal'),
+      pitchBackdrop: this.$('#pitchModalBackdrop'),
+      pitchNoteInput: this.$('#pitchNoteInput'),
+      pitchStatusMsg: this.$('#pitchStatusMsg'),
+      pitchModalKicker: this.$('#pitchModalKicker'),
+      pitchModalTitle: this.$('#pitchModalTitle'),
+      pitchModalInfo: this.$('#pitchModalInfo'),
+      pitchNoteLabel: this.$('#pitchNoteLabel'),
+      pitchSubmitBtn: this.$('#pitchSubmitBtn'),
+      themeToggleBtn: this.$('#themeToggleBtn'),
+      themeIcon: this.$('#themeIcon'),
+      themeLabel: this.$('#themeLabel'),
+      matchProfileMonogram: this.$('#matchProfileMonogram'),
+      matchProfileLabel: this.$('#matchProfileLabel'),
+      matchProfileId: this.$('#matchProfileId')
+    };
+  }
+
+  async _ensureStylesheet() {
+    const href = `${this.basePath}styles/matchmaking.css`;
+    const existing = document.querySelector('link[data-view-style="matchmaking"]');
+    if (existing) {
+      this._styleEl = existing;
+      return;
+    }
+
+    await new Promise(resolve => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      link.setAttribute('data-view-style', 'matchmaking');
+      link.addEventListener('load', resolve, { once: true });
+      link.addEventListener('error', resolve, { once: true });
+      document.head.appendChild(link);
+      this._styleEl = link;
+    });
+  }
+
+  _syncProfileHeader() {
+    let user = null;
+    try {
+      const raw = window.localStorage &&
+        (window.localStorage.getItem('herclub_user') || window.localStorage.getItem('her-auth-user'));
+      user = raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      user = null;
+    }
+
+    if (!user) return;
+    const { matchProfileMonogram, matchProfileLabel, matchProfileId } = this._dom;
+    if (matchProfileMonogram && user.name) {
+      const initials = user.name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map(part => (part[0] || '').toUpperCase())
+        .join('');
+      if (initials) matchProfileMonogram.textContent = initials;
+    }
+    if (matchProfileLabel && user.name) {
+      matchProfileLabel.textContent = user.name.split(' ')[0];
+    }
+    if (matchProfileId && user.student_id) {
+      matchProfileId.textContent = user.student_id;
+    }
+  }
+
+  _restoreSavedViewMode() {
+    try {
+      const savedView = localStorage.getItem('her-match-view');
+      if (savedView === 'list' || savedView === 'cards') {
+        this._setViewMode(savedView);
+      }
+    } catch (_) {}
+  }
+
+  _bindEvents() {
+    const { signal } = this._abortController;
+    const d = this._dom;
+
+    if ('ResizeObserver' in window && d.stickySlot && d.consoleBox) {
+      this._resizeObserver = new ResizeObserver(() => {
+        if (!this._destroyed && !this.isStuck) {
+          this._syncSlotMetrics();
+        }
+      });
+      this._resizeObserver.observe(d.consoleBox);
+      if (document.body) {
+        this._resizeObserver.observe(document.body);
+      }
+    }
+
+    this.lastScrollY = window.scrollY;
+    this.directionAnchorY = window.scrollY;
+
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!this.scrollTicking && !this._destroyed) {
+          this.scrollTicking = true;
+          this._rafId = requestAnimationFrame(() => this._handleScrollFrame());
+        }
+      },
+      { passive: true, signal }
+    );
+
+    window.addEventListener(
+      'resize',
+      () => {
+        if (this._destroyed) return;
+        this._syncTagRowPlacement(this.isStuck);
+        this._syncSlotMetrics();
+      },
+      { passive: true, signal }
+    );
+
+    window.addEventListener('her-theme-change', e => {
+      const next = e.detail && e.detail.theme;
+      if (next === 'dark' || next === 'light') {
+        this._syncThemeButton(next);
+      }
+    }, { signal });
+
+    window.addEventListener('herclub:auth-changed', () => this._syncProfileHeader(), { signal });
+
+    d.dropdownEl?.addEventListener('click', e => {
+      const btn = e.target.closest('.dropdown-option[data-tag]');
+      if (btn) this._selectTag(btn.dataset.tag, false);
+    }, { signal });
+
+    d.searchInput?.addEventListener('focus', () => this._openDropdown(), { signal });
+    d.searchInput?.addEventListener('input', () => this._openDropdown(), { signal });
+    d.searchInput?.addEventListener('keydown', e => this._handleSearchKeydown(e), { signal });
+
+    d.extSuggestionsWrap?.addEventListener('click', e => {
+      const chip = e.target.closest('[data-tag]');
+      if (chip) this._selectTag(chip.dataset.tag, true);
+    }, { signal });
+
+    d.extActiveTags?.addEventListener('click', e => {
+      const chip = e.target.closest('[data-remove-tag]');
+      if (chip) this._removeSelectedTag(chip.dataset.removeTag);
+    }, { signal });
+
+    d.extSearchInput?.addEventListener('input', () => this._renderExtensionContent(), { signal });
+    d.extSearchInput?.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (d.extSearchInput.value.trim()) {
+          this._selectTag(d.extSearchInput.value, true);
+        }
+      } else if (e.key === 'Escape') {
+        this._closeConsoleExtension();
+      }
+    }, { signal });
+
+    d.stickyExpandBtn?.addEventListener('click', () => this._toggleConsoleExtension(), { signal });
+
+    document.addEventListener('pointerdown', e => {
+      if (d.searchContainer && !d.searchContainer.contains(e.target)) {
+        this._closeDropdown();
+      }
+      if (d.consoleBox && d.consoleBox.classList.contains('is-expanded') && !d.consoleBox.contains(e.target)) {
+        this._closeConsoleExtension();
+      }
+    }, { signal });
+
+    d.selectedTagsRow?.addEventListener('click', e => {
+      const chip = e.target.closest('[data-remove-tag]');
+      if (chip) this._removeSelectedTag(chip.dataset.removeTag);
+    }, { signal });
+
+    d.quickTrendStrip?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-tag]');
+      if (btn) this._selectTag(btn.dataset.tag, false);
+    }, { signal });
+
+    d.viewToggleGroup?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-view]');
+      if (btn) this._setViewMode(btn.dataset.view);
+    }, { signal });
+
+    d.statusFilterGroup?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-status]');
+      if (btn) this._setStatusFilter(btn.dataset.status);
+    }, { signal });
+
+    d.stickyStatusSelect?.addEventListener('change', e => this._setStatusFilter(e.target.value), { signal });
+    d.stickySortSelect?.addEventListener('change', e => this._setSortMode(e.target.value), { signal });
+    d.sortFacultySelect?.addEventListener('change', e => this._setSortMode(e.target.value), { signal });
+
+    this.$('#resetTagsBtn')?.addEventListener('click', () => this._resetProfileTags(), { signal });
+    this.$('#clearTagsBtn')?.addEventListener('click', () => this._clearAllTags(), { signal });
+    this.$('#extResetBtn')?.addEventListener('click', () => this._resetProfileTags(), { signal });
+    this.$('#extClearBtn')?.addEventListener('click', () => this._clearAllTags(), { signal });
+    this.$('#emptyResetBtn')?.addEventListener('click', () => this._resetAllFilters(), { signal });
+
+    d.professorsGrid?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-prof-id]');
+      if (btn) this._openPitchModal(btn.dataset.profId);
+    }, { signal });
+
+    this.$('#pitchSubmitBtn')?.addEventListener('click', () => this._submitPitchRequest(), { signal });
+    this.$('#closePitchBtn')?.addEventListener('click', () => this._closePitchModal(), { signal });
+    this.$('#cancelPitchBtn')?.addEventListener('click', () => this._closePitchModal(), { signal });
+    d.pitchBackdrop?.addEventListener('click', () => this._closePitchModal(), { signal });
+
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if (d.dropdownEl?.classList.contains('open')) this._closeDropdown();
+      if (d.consoleBox?.classList.contains('is-expanded')) this._closeConsoleExtension();
+      if (d.pitchModal?.classList.contains('open')) this._closePitchModal();
+    }, { signal });
+
+    d.themeToggleBtn?.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme') || 'light';
+      this._applyTheme(current === 'dark' ? 'light' : 'dark');
+    }, { signal });
+  }
+
+  /* --------------------------------------------------------------------------
+     Sticky Console Architecture
+     -------------------------------------------------------------------------- */
+  _syncTagRowPlacement(stuck) {
+    const { selectedTagsRow, consoleTopRow, consoleBox, extensionBody } = this._dom;
+    if (!selectedTagsRow || !consoleTopRow || !consoleBox) return;
+
+    const isDesktop = window.innerWidth >= 920;
+    if (stuck && isDesktop) {
+      if (selectedTagsRow.parentElement !== consoleTopRow) {
+        consoleTopRow.insertBefore(selectedTagsRow, this.$('.console-tag-actions', consoleTopRow));
+      }
+    } else if (selectedTagsRow.parentElement !== consoleBox) {
+      consoleBox.insertBefore(selectedTagsRow, extensionBody);
+    }
+  }
+
+  _syncSlotMetrics() {
+    const { stickySlot, consoleBox } = this._dom;
+    if (!stickySlot || !consoleBox) return;
+    this.slotTop = stickySlot.getBoundingClientRect().top + window.scrollY;
+    if (!this.isStuck) {
+      stickySlot.style.minHeight = `${consoleBox.offsetHeight}px`;
+    }
+  }
+
+  _handleScrollFrame() {
+    this.scrollTicking = false;
+    this._rafId = null;
+    if (this._destroyed) return;
+
+    const { consoleBox } = this._dom;
+    if (!consoleBox) return;
+
+    const y = window.scrollY;
+    const diffFromAnchor = y - this.directionAnchorY;
+
+    if (consoleBox.classList.contains('is-expanded') && this.openedAtScrollY !== null) {
+      if (Math.abs(y - this.openedAtScrollY) > 12) {
+        this._closeConsoleExtension();
+      }
+    }
+
+    if (!this.isStuck && y >= this.slotTop - STICKY_TOP_OFFSET + 8) {
+      this.isStuck = true;
+      this._syncTagRowPlacement(true);
+      consoleBox.classList.add('is-stuck');
+      this.directionAnchorY = y;
+    } else if (this.isStuck && y <= this.slotTop - STICKY_TOP_OFFSET) {
+      this.isStuck = false;
+      consoleBox.classList.remove('is-stuck', 'is-scrolling-up');
+      this._closeConsoleExtension();
+      this._syncTagRowPlacement(false);
+      this._syncSlotMetrics();
+    }
+
+    if (this.isStuck && !consoleBox.classList.contains('is-expanded')) {
+      if (diffFromAnchor <= -16) {
+        consoleBox.classList.add('is-scrolling-up');
+        this.directionAnchorY = y;
+      } else if (diffFromAnchor >= 16) {
+        consoleBox.classList.remove('is-scrolling-up');
+        this.directionAnchorY = y;
+      } else if ((y > this.lastScrollY && diffFromAnchor < 0) || (y < this.lastScrollY && diffFromAnchor > 0)) {
+        this.directionAnchorY = y;
+      }
+    }
+
+    this.lastScrollY = y;
+  }
+
+  /* --------------------------------------------------------------------------
+     Tag Search, Autocomplete & Inline Extension
+     -------------------------------------------------------------------------- */
+  _isTagSelected(name) {
+    const lower = name.toLowerCase();
+    return this.selectedTags.some(tag => tag.name.toLowerCase() === lower);
+  }
+
+  _getFilteredOfficialMatches(lowerQuery, limit) {
+    return OFFICIAL_TAGS.filter(
+      tag =>
+        !this._isTagSelected(tag.name) &&
+        (tag.name.toLowerCase().includes(lowerQuery) || tag.vertical.toLowerCase().includes(lowerQuery))
+    ).slice(0, limit);
+  }
+
+  _renderRemovableChip(tag) {
+    return `
+      <button type="button"
+        class="tag-toggle-chip ${tag.official ? '' : 'is-custom'}"
+        data-remove-tag="${escapeHtml(tag.name)}"
+        title="Remove ${escapeHtml(tag.name)}">
+        <span>${escapeHtml(tag.name)}</span>
+        <span class="chip-cross" aria-hidden="true">&times;</span>
+      </button>`;
+  }
+
+  _refreshTagViews() {
+    this._renderSelectedTags();
+    this._renderQuickTrending();
+    this._renderExtensionContent();
+    this._renderProfessors();
+    this._syncSlotMetrics();
+  }
+
+  _selectTag(rawName, keepExtensionOpen = false) {
+    const clean = normalizeTag(rawName);
+    const { searchInput, extSearchInput, dropdownEl } = this._dom;
+
+    if (!clean || this._isTagSelected(clean)) {
+      if (searchInput) searchInput.value = '';
+      if (extSearchInput) extSearchInput.value = '';
+      this._closeDropdown();
+      return;
+    }
+
+    const officialMatch = OFFICIAL_LOOKUP.get(clean.toLowerCase());
+    this.selectedTags.push(
+      officialMatch
+        ? { name: officialMatch.name, official: true, vertical: officialMatch.vertical }
+        : { name: clean, official: false, vertical: 'Custom' }
+    );
+
+    if (searchInput) searchInput.value = '';
+    if (extSearchInput) extSearchInput.value = '';
+    this.highlightedIndex = -1;
+
+    this._refreshTagViews();
+
+    if (!keepExtensionOpen && dropdownEl?.classList.contains('open')) {
+      this._openDropdown();
+    }
+  }
+
+  _removeSelectedTag(name) {
+    const lower = name.toLowerCase();
+    this.selectedTags = this.selectedTags.filter(tag => tag.name.toLowerCase() !== lower);
+    this._refreshTagViews();
+  }
+
+  _resetProfileTags() {
+    this.selectedTags = DEFAULT_STUDENT_TAGS.map(tag => ({ ...tag }));
+    this._refreshTagViews();
+  }
+
+  _clearAllTags() {
+    this.selectedTags = [];
+    this._refreshTagViews();
+  }
+
+  _getRecommendedTags() {
+    const activeVerticals = new Set(
+      this.selectedTags.filter(tag => tag.official).map(tag => tag.vertical)
+    );
+
+    const related = OFFICIAL_TAGS.filter(
+      tag => activeVerticals.has(tag.vertical) && !this._isTagSelected(tag.name)
+    ).slice(0, 4);
+
+    const trending = OFFICIAL_TAGS.filter(
+      tag => tag.trending && !this._isTagSelected(tag.name) && !related.some(r => r.name === tag.name)
+    ).slice(0, 4);
+
+    return { related, trending };
+  }
+
+  _renderDropdownOption(item, query = '') {
+    const idx = this.currentDropdownItems.length;
+    this.currentDropdownItems.push({ type: 'official', name: item.name });
+    const labelHtml = query ? highlightMatch(item.name, query) : escapeHtml(item.name);
+
+    return `
+      <button type="button" class="dropdown-option is-official" data-idx="${idx}" data-tag="${escapeHtml(item.name)}">
+        <span class="opt-left">
+          <span>+</span>
+          <span class="opt-tag-name">${labelHtml}</span>
+        </span>
+        <span class="opt-vertical">${escapeHtml(item.vertical)}</span>
+      </button>`;
+  }
+
+  _openDropdown() {
+    const { searchInput, dropdownEl } = this._dom;
+    if (!searchInput || !dropdownEl) return;
+
+    const q = normalizeTag(searchInput.value);
+    this.currentDropdownItems = [];
+    this.highlightedIndex = -1;
+    let html = '';
+
+    if (!q) {
+      const { related, trending } = this._getRecommendedTags();
+      if (related.length > 0) {
+        html += '<div class="dropdown-section-head"><i class="bi bi-stars me-1"></i> Related to Your Interests</div>';
+        html += related.map(item => this._renderDropdownOption(item)).join('');
+      }
+      if (trending.length > 0) {
+        html += '<div class="dropdown-section-head"><i class="bi bi-fire me-1"></i> Trending Across Labs</div>';
+        html += trending.map(item => this._renderDropdownOption(item)).join('');
+      }
+    } else {
+      const lowerQ = q.toLowerCase();
+      const matches = this._getFilteredOfficialMatches(lowerQ, 7);
+      const exactOfficialExists = OFFICIAL_LOOKUP.has(lowerQ);
+      const alreadySelected = this._isTagSelected(q);
+
+      if (matches.length > 0) {
+        html += '<div class="dropdown-section-head">Matching Tags</div>';
+        html += matches.map(item => this._renderDropdownOption(item, q)).join('');
+      }
+
+      if (!exactOfficialExists && !alreadySelected) {
+        const idx = this.currentDropdownItems.length;
+        this.currentDropdownItems.push({ type: 'custom', name: q });
+        html += `
+          <button type="button" class="dropdown-option is-custom" data-idx="${idx}" data-tag="${escapeHtml(q)}">
+            <span class="opt-left">
+              <span>+</span>
+              <span class="opt-tag-name">Add &ldquo;${escapeHtml(q)}&rdquo;</span>
+            </span>
+            <span class="opt-vertical"><i class="bi bi-plus-circle"></i></span>
+          </button>`;
+      } else if (alreadySelected && matches.length === 0) {
+        html += `<div class="dropdown-section-head">&ldquo;${escapeHtml(q)}&rdquo; is already selected</div>`;
+      }
+    }
+
+    if (!html) {
+      this._closeDropdown();
+      return;
+    }
+
+    dropdownEl.innerHTML = html;
+    dropdownEl.classList.add('open');
+    searchInput.setAttribute('aria-expanded', 'true');
+  }
+
+  _closeDropdown() {
+    const { dropdownEl, searchInput } = this._dom;
+    dropdownEl?.classList.remove('open');
+    searchInput?.setAttribute('aria-expanded', 'false');
+    this.highlightedIndex = -1;
+  }
+
+  _updateHighlightedOption() {
+    const opts = this.$$('.dropdown-option', this._dom.dropdownEl);
+    opts.forEach((btn, idx) => {
+      const isHighlighted = idx === this.highlightedIndex;
+      btn.classList.toggle('highlighted', isHighlighted);
+      if (isHighlighted) {
+        btn.scrollIntoView({ block: 'nearest' });
+      }
+    });
+  }
+
+  _handleSearchKeydown(e) {
+    const { dropdownEl, searchInput } = this._dom;
+    if (e.key === 'ArrowDown') {
+      if (!dropdownEl?.classList.contains('open')) this._openDropdown();
+      if (this.currentDropdownItems.length > 0) {
+        e.preventDefault();
+        this.highlightedIndex = (this.highlightedIndex + 1) % this.currentDropdownItems.length;
+        this._updateHighlightedOption();
+      }
+    } else if (e.key === 'ArrowUp') {
+      if (this.currentDropdownItems.length > 0) {
+        e.preventDefault();
+        this.highlightedIndex = (this.highlightedIndex - 1 + this.currentDropdownItems.length) % this.currentDropdownItems.length;
+        this._updateHighlightedOption();
+      }
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (this.highlightedIndex >= 0 && this.currentDropdownItems[this.highlightedIndex]) {
+        this._selectTag(this.currentDropdownItems[this.highlightedIndex].name);
+      } else if (searchInput?.value.trim()) {
+        this._selectTag(searchInput.value);
+      }
+    } else if (e.key === 'Escape') {
+      this._closeDropdown();
+    }
+  }
+
+  _toggleConsoleExtension() {
+    const { consoleBox, stickyExpandBtn, extSearchInput } = this._dom;
+    if (!consoleBox) return;
+
+    const willOpen = !consoleBox.classList.contains('is-expanded');
+    if (willOpen) {
+      this._closeDropdown();
+      consoleBox.classList.add('is-expanded');
+      stickyExpandBtn?.setAttribute('aria-expanded', 'true');
+      this.openedAtScrollY = window.scrollY;
+      this._renderExtensionContent();
+      extSearchInput?.focus();
+    } else {
+      this._closeConsoleExtension();
+    }
+  }
+
+  _closeConsoleExtension() {
+    const { consoleBox, stickyExpandBtn } = this._dom;
+    consoleBox?.classList.remove('is-expanded');
+    stickyExpandBtn?.setAttribute('aria-expanded', 'false');
+    this.openedAtScrollY = null;
+  }
+
+  _renderExtensionContent() {
+    const { extSuggestionsWrap, extActiveTags, extSearchInput } = this._dom;
+    if (!extSuggestionsWrap || !extActiveTags) return;
+
+    const q = normalizeTag(extSearchInput?.value || '');
+    let chipsHtml = '';
+
+    if (!q) {
+      const { related, trending } = this._getRecommendedTags();
+      const combined = [...related, ...trending].slice(0, 8);
+      chipsHtml = combined
+        .map(tag => `
+          <button type="button" class="ext-suggest-chip" data-tag="${escapeHtml(tag.name)}">
+            <span>+</span><span>${escapeHtml(tag.name)}</span>
+          </button>`)
+        .join('');
+    } else {
+      const lowerQ = q.toLowerCase();
+      const matches = this._getFilteredOfficialMatches(lowerQ, 8);
+      chipsHtml = matches
+        .map(tag => `
+          <button type="button" class="ext-suggest-chip" data-tag="${escapeHtml(tag.name)}">
+            <span>+</span><span>${escapeHtml(tag.name)}</span>
+          </button>`)
+        .join('');
+
+      if (!OFFICIAL_LOOKUP.has(lowerQ) && !this._isTagSelected(q)) {
+        chipsHtml += `
+          <button type="button" class="ext-suggest-chip is-custom-add" data-tag="${escapeHtml(q)}">
+            <span>+</span><span>Add &ldquo;${escapeHtml(q)}&rdquo;</span>
+          </button>`;
+      }
+    }
+
+    extSuggestionsWrap.innerHTML = chipsHtml || '<span class="no-tags-placeholder">No matching suggestions</span>';
+    extActiveTags.innerHTML = this.selectedTags.length
+      ? this.selectedTags.map(tag => this._renderRemovableChip(tag)).join('')
+      : '<span class="no-tags-placeholder">No active tags selected.</span>';
+  }
+
+  _renderSelectedTags() {
+    const { selectedTagsRow } = this._dom;
+    if (!selectedTagsRow) return;
+
+    selectedTagsRow.innerHTML = this.selectedTags.length
+      ? this.selectedTags.map(tag => this._renderRemovableChip(tag)).join('')
+      : '<span class="no-tags-placeholder">No active tags — showing all faculty.</span>';
+  }
+
+  _renderQuickTrending() {
+    const { quickTrendStrip } = this._dom;
+    if (!quickTrendStrip) return;
+
+    const suggestions = OFFICIAL_TAGS.filter(tag => tag.trending && !this._isTagSelected(tag.name)).slice(0, 4);
+    if (suggestions.length === 0) {
+      quickTrendStrip.innerHTML = '<span><i class="bi bi-check2-all me-1"></i>All trending tags active</span>';
+      return;
+    }
+
+    quickTrendStrip.innerHTML = `
+      <span><i class="bi bi-fire me-1"></i>Trending:</span>
+      ${suggestions
+        .map(s => `<button type="button" class="quick-trend-link" data-tag="${escapeHtml(s.name)}">+ ${escapeHtml(s.name)}</button>`)
+        .join('')}
+    `;
+  }
+
+  /* --------------------------------------------------------------------------
+     Matching, Filtering, Sorting & View Modes
+     -------------------------------------------------------------------------- */
+  _setViewMode(mode) {
+    this.viewMode = mode === 'list' ? 'list' : 'cards';
+    const { professorsGrid } = this._dom;
+    if (professorsGrid) {
+      professorsGrid.classList.toggle('is-list-view', this.viewMode === 'list');
+    }
+    this.$$('.view-toggle-btn').forEach(btn => {
+      const isActive = btn.dataset.view === this.viewMode;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
+    });
+    try {
+      localStorage.setItem('her-match-view', this.viewMode);
+    } catch (_) {}
+  }
+
+  _setStatusFilter(status) {
+    this.statusFilter = status;
+    this.$$('.status-filter-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.status === status);
+    });
+    if (this._dom.stickyStatusSelect) {
+      this._dom.stickyStatusSelect.value = status;
+    }
+    this._renderProfessors();
+  }
+
+  _setSortMode(mode) {
+    this.sortMode = mode;
+    if (this._dom.sortFacultySelect) this._dom.sortFacultySelect.value = mode;
+    if (this._dom.stickySortSelect) this._dom.stickySortSelect.value = mode;
+    this._renderProfessors();
+  }
+
+  _resetAllFilters() {
+    this.selectedTags = DEFAULT_STUDENT_TAGS.map(tag => ({ ...tag }));
+    if (this._dom.searchInput) this._dom.searchInput.value = '';
+    this._setSortMode('best-match');
+    this._setStatusFilter('all');
+    this._renderSelectedTags();
+    this._renderQuickTrending();
+    this._renderExtensionContent();
+    this._syncSlotMetrics();
+  }
+
+  _computeMatch(prof) {
+    if (this.selectedTags.length === 0) {
+      return { matchedTags: [], matchCount: 0 };
+    }
+    const lowerActive = this.selectedTags.map(tag => tag.name.toLowerCase());
+    const matchedTags = prof.tags.filter(profTag =>
+      lowerActive.some(activeTag => profTag.toLowerCase().includes(activeTag) || activeTag.includes(profTag.toLowerCase()))
+    );
+    return { matchedTags, matchCount: matchedTags.length };
+  }
+
+  _renderProfessors() {
+    const { professorsGrid, emptyMatchBox, resultsSummaryText } = this._dom;
+    if (!professorsGrid || !emptyMatchBox || !resultsSummaryText) return;
+
+    const enriched = PROFESSORS
+      .map(prof => ({ ...prof, match: this._computeMatch(prof) }))
+      .filter(prof => {
+        if (this.statusFilter === 'open' && !prof.isOpen) return false;
+        if (this.statusFilter === 'closed' && prof.isOpen) return false;
+        if (this.selectedTags.length > 0 && prof.match.matchCount === 0) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        if (this.sortMode === 'open-first') {
+          if (Number(b.isOpen) !== Number(a.isOpen)) return Number(b.isOpen) - Number(a.isOpen);
+          return b.match.matchCount - a.match.matchCount;
+        }
+        if (this.sortMode === 'most-slots') {
+          if (b.slots !== a.slots) return b.slots - a.slots;
+          return b.match.matchCount - a.match.matchCount;
+        }
+        if (this.sortMode === 'name-asc') {
+          return a.name.localeCompare(b.name);
+        }
+        if (b.match.matchCount !== a.match.matchCount) {
+          return b.match.matchCount - a.match.matchCount;
+        }
+        return Number(b.isOpen) - Number(a.isOpen);
+      });
+
+    const openCount = enriched.filter(prof => prof.isOpen).length;
+    const closedCount = enriched.length - openCount;
+    resultsSummaryText.innerHTML = `Showing <strong>${enriched.length}</strong> Faculty (${openCount} Open &middot; ${closedCount} Not Open)`;
+
+    if (enriched.length === 0) {
+      professorsGrid.innerHTML = '';
+      emptyMatchBox.hidden = false;
+      return;
+    }
+
+    emptyMatchBox.hidden = true;
+    professorsGrid.innerHTML = enriched.map(prof => this._renderProfessorCard(prof)).join('');
+  }
+
+  _renderProfessorCard(prof) {
+    const lowerMatched = new Set(prof.match.matchedTags.map(tag => tag.toLowerCase()));
+    const statusMarkup = prof.isOpen
+      ? `<span class="status-pill open"><span class="dot-open"></span> Open &middot; ${prof.slots} Slot${prof.slots > 1 ? 's' : ''}</span>`
+      : '<span class="status-pill closed"><span class="dot-closed"></span> Not Open</span>';
+
+    const actionBtn = prof.isOpen
+      ? `<button type="button" class="prof-action-btn open-btn" data-prof-id="${prof.id}">
+           Apply / Pitch <i class="bi bi-arrow-up-right"></i>
+         </button>`
+      : `<button type="button" class="prof-action-btn closed-btn" data-prof-id="${prof.id}">
+           Notify When Open <i class="bi bi-bell"></i>
+         </button>`;
+
+    return `
+      <article class="prof-card ${prof.isOpen ? '' : 'is-closed'}" style="--prof-g:${prof.grad}; --prof-glow:${prof.glow};">
+        <div class="prof-card-top">
+          <div class="prof-id-wrap">
+            <div class="prof-monogram">${escapeHtml(prof.initials)}</div>
+            <div>
+              <h2 class="prof-name">${escapeHtml(prof.name)}</h2>
+              <span class="prof-dept">${escapeHtml(prof.dept)}</span>
+            </div>
+          </div>
+          ${statusMarkup}
+        </div>
+
+        <div class="vertical-strip">
+          <i class="bi bi-diagram-3"></i>
+          <span>${escapeHtml(prof.vertical)}</span>
+        </div>
+
+        <p class="prof-bio">${escapeHtml(prof.bio)}</p>
+
+        <div class="prof-tags">
+          ${prof.tags
+            .map(tag => `<span class="prof-tag ${lowerMatched.has(tag.toLowerCase()) ? 'matched' : ''}">${escapeHtml(tag)}</span>`)
+            .join('')}
+        </div>
+
+        <div class="prof-card-foot">
+          <span class="prof-meta-note">
+            <i class="bi ${prof.isOpen ? 'bi-clock' : 'bi-lock'}"></i>
+            ${escapeHtml(prof.duration)}
+          </span>
+          ${actionBtn}
+        </div>
+      </article>`;
+  }
+
+  /* --------------------------------------------------------------------------
+     Pitch / Waitlist Modal & Theme Sync
+     -------------------------------------------------------------------------- */
+  _openPitchModal(profId) {
+    const prof = PROFESSORS.find(item => item.id === profId);
+    const {
+      pitchModal, pitchBackdrop, pitchNoteInput, pitchStatusMsg,
+      pitchModalKicker, pitchModalTitle, pitchModalInfo, pitchNoteLabel, pitchSubmitBtn
+    } = this._dom;
+
+    if (!prof || !pitchModal || !pitchBackdrop) return;
+    this.activeModalProf = prof;
+
+    pitchModal.style.setProperty('--modal-g', prof.grad);
+    if (pitchModalKicker) {
+      pitchModalKicker.textContent = prof.isOpen
+        ? `OPEN FOR INTERNS · ${prof.slots} SLOT(S) AVAILABLE`
+        : 'CURRENTLY NOT OPEN · WAITLIST REQUEST';
+    }
+    if (pitchModalTitle) pitchModalTitle.textContent = prof.name;
+    if (pitchModalInfo) {
+      pitchModalInfo.innerHTML = `
+        <strong>Department:</strong> ${escapeHtml(prof.dept)}<br/>
+        <strong>Prerequisites:</strong> ${escapeHtml(prof.prereq)}<br/>
+        <strong>Timeline:</strong> ${escapeHtml(prof.duration)}
+      `;
+    }
+
+    if (pitchSubmitBtn) {
+      pitchSubmitBtn.style.setProperty('--g', prof.grad);
+      pitchSubmitBtn.innerHTML = prof.isOpen
+        ? 'Send Internship Pitch <i class="bi bi-send"></i>'
+        : 'Join Lab Waitlist <i class="bi bi-bell"></i>';
+    }
+    if (pitchNoteLabel) {
+      pitchNoteLabel.textContent = prof.isOpen
+        ? 'Short Research Pitch (Attached with your HER Club Profile)'
+        : 'Optional Note for Next Cohort Waitlist';
+    }
+
+    if (pitchNoteInput) pitchNoteInput.value = '';
+    pitchStatusMsg?.classList.remove('show', 'err');
+
+    pitchBackdrop.classList.add('open');
+    pitchModal.classList.add('open');
+    pitchNoteInput?.focus();
+  }
+
+  _closePitchModal() {
+    this._dom.pitchBackdrop?.classList.remove('open');
+    this._dom.pitchModal?.classList.remove('open');
+  }
+
+  _submitPitchRequest() {
+    if (!this.activeModalProf) return;
+    const { pitchNoteInput, pitchStatusMsg } = this._dom;
+    const note = (pitchNoteInput?.value || '').trim();
+
+    if (this.activeModalProf.isOpen && !note) {
+      pitchStatusMsg?.classList.add('err', 'show');
+      if (pitchStatusMsg) {
+        pitchStatusMsg.innerHTML = '<i class="bi bi-exclamation-circle-fill me-1"></i> Please add a brief pitch note before sending.';
+      }
+      pitchNoteInput?.focus();
+      return;
+    }
+
+    pitchStatusMsg?.classList.remove('err');
+    if (pitchStatusMsg) {
+      pitchStatusMsg.innerHTML = this.activeModalProf.isOpen
+        ? `<i class="bi bi-check-circle-fill me-1"></i> Pitch sent to <strong>${escapeHtml(this.activeModalProf.name)}</strong> with your matched tags!`
+        : `<i class="bi bi-check-circle-fill me-1"></i> Added to <strong>${escapeHtml(this.activeModalProf.name)}</strong>'s next cohort alert list!`;
+      pitchStatusMsg.classList.add('show');
+    }
+  }
+
+  _syncThemeButton(theme) {
+    const { themeIcon, themeLabel } = this._dom;
+    if (!themeIcon || !themeLabel) return;
+    if (theme === 'dark') {
+      themeIcon.className = 'bi bi-sun-fill';
+      themeLabel.textContent = 'Light';
+    } else {
+      themeIcon.className = 'bi bi-moon-stars-fill';
+      themeLabel.textContent = 'Dark';
+    }
+  }
+
+  _applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    document.body?.setAttribute('data-theme', theme);
+    this._syncThemeButton(theme);
+    try {
+      localStorage.setItem('her-theme', theme);
+    } catch (_) {}
+    window.dispatchEvent(new CustomEvent('her-theme-change', { detail: { theme } }));
+  }
+
+  _initTheme() {
+    let initial = document.documentElement.getAttribute('data-theme') || 'light';
+    try {
+      const saved = localStorage.getItem('her-theme');
+      if (saved === 'dark' || saved === 'light') {
+        initial = saved;
+      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        initial = 'dark';
+      }
+    } catch (_) {}
+    this._applyTheme(initial);
+  }
+}

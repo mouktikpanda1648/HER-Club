@@ -2,6 +2,7 @@
 :root{
   --ink:#1b1b1b;
   --paper:#ffffff;
+  --bg:#ffffff;
   --surface:#ffffff;
   --tint:rgba(245, 245, 243, 0.58);
   --muted:#6f6f6f;
@@ -29,6 +30,7 @@
 [data-theme="dark"]{
   --ink:#f2f2ef;
   --paper:#0d0d0f;
+  --bg:#0d0d0f;
   --surface:#151518;
   --tint:rgba(22, 22, 27, 0.58);
   --muted:#a3a3ab;
@@ -60,7 +62,7 @@ body{
   color:var(--ink);
   background-color:var(--paper);
   -webkit-font-smoothing:antialiased;
-  overflow-x:hidden;
+  overflow-x:clip;
   transition:background-color 0.25s ease, color 0.25s ease;
 }
 

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Redirecting · HER Club</title>
+  <script>
+    /* GitHub Pages / static host deep-link fallback (Daniela Baron · A Vanilla Routing Experiment) */
+    (function () {
+      var l = window.location;
+      if (l.protocol === 'file:') return;
+
+      var knownRoots = [
+        'domains', 'channels', 'profiles', 'other_pages', 'components', 'images', 'views', 'js', 'styles',
+        'login', 'matchmaking', 'resources', 'blog', 'blogs', 'editor', 'blog-editor', 'profile',
+        'higher-studies', 'entrepreneurship', 'research-and-dev',
+        'quantum', 'ai-vision', 'remote-sensing', 'hardware-security', 'nanoelectronics-vlsi', 'spintronics', 'robotics'
+      ];
+      var segs = l.pathname.split('/').filter(Boolean);
+      var firstKnown = -1;
+      for (var i = 0; i < segs.length; i++) {
+        if (knownRoots.indexOf(segs[i].toLowerCase()) !== -1) {
+          firstKnown = i;
+          break;
+        }
+      }
+
+      var basePath = '/';
+      if (firstKnown > 0) {
+        basePath = '/' + segs.slice(0, firstKnown).join('/') + '/';
+      } else if (firstKnown === -1 && /\.github\.io$/i.test(l.hostname) && segs.length > 0) {
+        // GitHub Pages project site fallback: https://<user>.github.io/<repo>/<unknown>
+        basePath = '/' + segs[0] + '/';
+      }
+
+      try {
+        sessionStorage.setItem('redirect', l.pathname + l.search + l.hash);
+      } catch (_) {}
+      l.replace(l.origin + basePath + 'index.html');
+    })();
+  </script>
+</head>
+<body>
+  <noscript>
+    <p>Redirecting to <a href="./index.html">HER Club Home</a>...</p>
+  </noscript>
+</body>
+</html>

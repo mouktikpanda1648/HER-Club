@@ -9,7 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
-  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="../../style.css" />
+  <link rel="stylesheet" href="../../components/navbar.css" />
 
   <style>
     /* ==========================================================================
@@ -315,10 +316,10 @@
       z-index: 1;
     }
 
-    /* Full-Width Edge-to-Edge Sticky Bar when Scrolled Past Slot */
+    /* Full-Width Edge-to-Edge Sticky Bar when Scrolled Past Slot (docks below sticky <her-navbar>) */
     .tag-console-box.is-stuck {
       position: fixed;
-      top: 0;
+      top: calc(var(--nav-h, 50px) + 6px);
       left: 0;
       right: 0;
       width: 100%;
@@ -1612,8 +1613,7 @@
   </style>
 </head>
 <body class="bg-grid">
-
-  <div class="top-gradient-bar" aria-hidden="true"></div>
+  <her-navbar active-page="matchmaking" base-path="../../"></her-navbar>
 
   <!-- Corner Dark / Light Mode Toggle -->
   <button type="button" class="theme-corner-btn" id="themeToggleBtn" aria-label="Toggle color theme">
@@ -1634,7 +1634,7 @@
       </div>
 
       <div class="match-head-right">
-        <a href="student_profile.html" class="my-profile-btn" title="Open Student Dossier">
+        <a href="../../profiles/student_profile.html" class="my-profile-btn" title="Open Student Dossier">
           <span class="my-profile-monogram" aria-hidden="true">MP</span>
           <span class="my-profile-meta">
             <span class="my-profile-label">My Profile</span>
@@ -1643,7 +1643,7 @@
           <i class="bi bi-arrow-up-right my-profile-arrow" aria-hidden="true"></i>
         </a>
 
-        <a href="../index.html" class="nav-pill-link">
+        <a href="../../index.html" class="nav-pill-link">
           <i class="bi bi-arrow-left"></i> Home
         </a>
       </div>
@@ -2069,12 +2069,13 @@
           }
         }
 
-        if (!isStuck && y >= slotTop + 8) {
+        const STICKY_TOP_OFFSET = 56;
+        if (!isStuck && y >= slotTop - STICKY_TOP_OFFSET + 8) {
           isStuck = true;
           syncTagRowPlacement(true);
           consoleBox.classList.add('is-stuck');
           directionAnchorY = y;
-        } else if (isStuck && y <= slotTop) {
+        } else if (isStuck && y <= slotTop - STICKY_TOP_OFFSET) {
           isStuck = false;
           consoleBox.classList.remove('is-stuck', 'is-scrolling-up');
           closeConsoleExtension();
@@ -2883,5 +2884,8 @@
       syncSlotMetrics();
     })();
   </script>
+  <script src="../../components/auth.js"></script>
+  <script src="../../components/router.js"></script>
+  <script src="../../components/her-navbar.js"></script>
 </body>
 </html>

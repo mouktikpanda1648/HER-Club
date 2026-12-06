@@ -21,14 +21,11 @@
 
   <!-- Global HER Club Styles + Modular Blog Stylesheet -->
   <link href="../../style.css" rel="stylesheet" />
+  <link href="../../components/navbar.css" rel="stylesheet" />
   <link href="blog.css" rel="stylesheet" />
 </head>
 <body class="bg-grid blog-page-shell" id="blogPageShell" style="--g-domain: var(--g-h);">
-
-  <!-- Dark/Light Mode Button (Matches quantum.html & ../../style.css) -->
-  <button type="button" class="theme-toggle-btn floating-theme-toggle" id="themeToggle" aria-label="Switch to dark mode" title="Toggle light/dark theme">
-    <i class="bi bi-moon-stars-fill" id="themeIcon" aria-hidden="true"></i>
-  </button>
+  <her-navbar active-page="blogs" base-path="../../"></her-navbar>
 
   <!-- TOP FULL-WIDTH BANNER (Populated dynamically from JSON) -->
   <header class="blog-hero-banner">
@@ -80,7 +77,10 @@
   <!-- Optional Backend-Injected JSON Payload (Takes priority over ?src / blog.json if non-empty) -->
   <script type="application/json" id="blogJsonSource"></script>
 
-  <!-- Shared Renderer + Modular Blog Script -->
+  <!-- Shared Navbar + Renderer + Modular Blog Script -->
+  <script src="../../components/auth.js"></script>
+  <script src="../../components/router.js"></script>
+  <script src="../../components/her-navbar.js"></script>
   <script src="renderer.js"></script>
   <script src="blog.js"></script>
 </body>

@@ -20,12 +20,14 @@
     if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0d0d0f' : '#1b1b1b');
   }
 
-  applyTheme(localStorage.getItem('her-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-  themeBtn?.addEventListener('click', () => {
-    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    localStorage.setItem('her-theme', next);
-    applyTheme(next);
-  });
+  if (!document.querySelector('her-navbar')) {
+    applyTheme(localStorage.getItem('her-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    themeBtn?.addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('her-theme', next);
+      applyTheme(next);
+    });
+  }
 
   /* ---------- DATA ---------- */
   const ANNOUNCEMENTS = [
@@ -36,31 +38,31 @@
   ];
 
   const DOMAINS = [
-    { name: 'Quantum Information and Computation', short: 'Quantum', icon: 'bi-cpu', pos: [0, 0],
+    { slug: 'quantum', name: 'Quantum Information and Computation', short: 'Quantum', icon: 'bi-cpu', pos: [0, 0],
       grad: 'linear-gradient(135deg,#00122b,#003a7a 45%,#4aa3b8 75%,#f9d27a)', accent: '#003a7a',
       desc: 'Quantum networks, secure communication and algorithms, from simulating protocols in Qiskit to testing how cryptography holds up against quantum attacks.',
       tags: ['Quantum Simulation', 'PQC', 'QML', 'IBM Qiskit Platform', 'Quantum Cryptography', 'Quantum RNG'] },
-    { name: 'AI and Computer Vision', short: 'AI & Vision', icon: 'bi-eye', pos: [0, -0.866],
+    { slug: 'ai_vision', name: 'AI and Computer Vision', short: 'AI & Vision', icon: 'bi-eye', pos: [0, -0.866],
       grad: 'linear-gradient(135deg,#06281c,#1db954 55%,#ffff8a)', accent: '#1a9d4a',
       desc: 'Vision systems that work in hard conditions: surveillance, underwater scenes, infrared-visible fusion and assistive tools for the visually impaired.',
       tags: ['Object Tracking', 'Underwater Vision', 'Image Fusion', 'Assistive Vision', 'Deep Learning'] },
-    { name: 'Geoscience and Remote Sensing', short: 'Remote Sensing', icon: 'bi-globe-americas', pos: [0.75, -0.433],
+    { slug: 'remote_sensing', name: 'Geoscience and Remote Sensing', short: 'Remote Sensing', icon: 'bi-globe-americas', pos: [0.75, -0.433],
       grad: 'linear-gradient(135deg,#12151f,#34456b 40%,#b3182f 70%,#ffc2ab)', accent: '#b3182f',
       desc: 'Satellite and aerial data turned into answers for environmental monitoring, earth observation and disaster management.',
       tags: ['Satellite Data', 'Earth Observation', 'Disaster Management', 'Environmental Monitoring'] },
-    { name: 'Hardware Security and Cybersecurity', short: 'Security', icon: 'bi-shield-lock', pos: [0.75, 0.433],
+    { slug: 'hardware_security', name: 'Hardware Security and Cybersecurity', short: 'Security', icon: 'bi-shield-lock', pos: [0.75, 0.433],
       grad: 'linear-gradient(135deg,#1c2a10,#7d8a12 55%,#f1e27a)', accent: '#7d8a12',
       desc: 'Trustworthy chips and secure systems: from hardware fingerprints and random number generators to network and data privacy.',
       tags: ['PUFs', 'Hardware Trojans', 'Side-channel Analysis', 'TRNG', 'Data Privacy'] },
-    { name: 'Nanoelectronics and VLSI', short: 'VLSI', icon: 'bi-motherboard', pos: [0, 0.866],
+    { slug: 'nanoelectronics_vlsi', name: 'Nanoelectronics and VLSI', short: 'VLSI', icon: 'bi-motherboard', pos: [0, 0.866],
       grad: 'linear-gradient(135deg,#4a1050,#b3345f 40%,#f9a35a 72%,#ffd7bf)', accent: '#d9693a',
       desc: 'Atomically engineered devices and chip design for smaller, faster and more efficient computing, including hardware for AI.',
       tags: ['2D Materials', 'Nanoscale Transistors', 'Chip Design', 'Hardware for AI'] },
-    { name: 'Spintronics and Quantum Materials', short: 'Spintronics', icon: 'bi-magnet', pos: [-0.75, 0.433],
+    { slug: 'spintronics', name: 'Spintronics and Quantum Materials', short: 'Spintronics', icon: 'bi-magnet', pos: [-0.75, 0.433],
       grad: 'linear-gradient(135deg,#1a1450,#6b3fc0 40%,#f857d0 75%,#ffc2c8)', accent: '#b13fc0',
       desc: 'Using electron spin and exotic materials for next-generation memory, sensing and quantum devices.',
       tags: ['MRAM', 'Topological Materials', 'Superconductors', 'Spin Logic', 'Quantum Devices'] },
-    { name: 'Robotics, Drones and Autonomous Systems', short: 'Robotics', icon: 'bi-robot', pos: [-0.75, -0.433],
+    { slug: 'robotics', name: 'Robotics, Drones and Autonomous Systems', short: 'Robotics', icon: 'bi-robot', pos: [-0.75, -0.433],
       grad: 'linear-gradient(135deg,#3b2414,#a8842c 55%,#fdeeb4)', accent: '#a8842c',
       desc: 'Aerial and ground robots that perceive, plan and act, built for mapping, monitoring and real-world deployment.',
       tags: ['Aerial Robotics', 'Perception and Control', 'Autonomous Systems', 'Remote Mapping'] }
@@ -74,16 +76,16 @@
   };
 
   const PERKS = [
-    { tab: 'Matchmaking', title: 'R&D project and internship matchmaking portal', grad: 'var(--g-e)', icon: ICON.match,
+    { tab: 'Matchmaking', title: 'R&D project and internship matchmaking portal', grad: 'var(--g-e)', icon: ICON.match, href: 'other_pages/matchmaking/matchmaking.html',
       desc: 'Browse faculty-led, industry and student-proposed projects, shortlist the ones that fit, and get matched on your skills and interests.',
       list: ['Curated pool of short and long-term projects', 'Student profiles built from your real work', 'Connect, discuss and form teams'] },
-    { tab: 'Global pathways', title: 'Global pathways from MoUs to admission chairs', grad: 'var(--g-h)', icon: ICON.globe,
+    { tab: 'Global pathways', title: 'Global pathways from MoUs to admission chairs', grad: 'var(--g-h)', icon: ICON.globe, href: 'channels/higher_studies.html',
       desc: 'International partnerships open doors to exchanges, internships and direct conversations with graduate admissions.',
       list: ['MoU with a UK-based cybersecurity company', 'First-in-India MoU with a Dutch semiconductor company', 'Direct links to US graduate school admission chairs'] },
-    { tab: 'Incubation', title: 'Incubation and funding for deep-tech ideas', grad: 'var(--g-r)', icon: ICON.rocket,
+    { tab: 'Incubation', title: 'Incubation and funding for deep-tech ideas', grad: 'var(--g-r)', icon: ICON.rocket, href: 'channels/entrepreneurship.html',
       desc: 'An approved institutional incubation cell backs student ideas, from first prototype toward a product and a company.',
       list: ['Start-up hosting, prototyping and labs', 'Mentoring from experts and industry leaders', 'Seed support, grants and investor connect'] },
-    { tab: 'Higher studies', title: 'Higher-studies desk for MS, PhD, GRE and SOPs', grad: 'linear-gradient(135deg,#06281c,#1db954 55%,#ffff8a)', icon: ICON.cap,
+    { tab: 'Higher studies', title: 'Higher-studies desk for MS, PhD, GRE and SOPs', grad: 'linear-gradient(135deg,#06281c,#1db954 55%,#ffff8a)', icon: ICON.cap, href: 'channels/higher_studies.html',
       desc: 'Plan your route years ahead: which groups to target, what a strong application needs, and who can write about your actual work.',
       list: ['MS/PhD guidance in India and abroad', 'GRE/TOEFL resources and SOP support', 'Conversations with alumni and faculty'] }
   ];
@@ -377,19 +379,16 @@
   setTimeout(() => $$('.reveal:not(.in)').forEach(el => el.classList.add('in')), 650);
   syncLayout();
 
-  const links = $$('.site-nav .nav-link');
   const spy = new IntersectionObserver(es => es.forEach(e => {
-    if (e.isIntersecting) links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id));
+    if (e.isIntersecting) $$('.site-nav .nav-link').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id));
   }), { rootMargin: '-45% 0px -50% 0px' });
   ['channels', 'partners', 'domains', 'perks', 'people'].forEach(id => {
     const el = $('#' + id);
     if (el) spy.observe(el);
   });
-  links.forEach(a => a.addEventListener('click', () => {
-    stopGlide();
-    const m = $('#navMenu');
-    if (m.classList.contains('show')) bootstrap.Collapse.getOrCreateInstance(m).hide();
-  }));
+  $('#nav')?.addEventListener('click', (e) => {
+    if (e.target.closest && e.target.closest('.nav-link')) stopGlide();
+  });
 
   /* ---------- HERO: cursor glow ---------- */
   
@@ -459,6 +458,8 @@
     P.t.textContent = d.name; P.c.textContent = `${i + 1}/${DOMAINS.length}`; P.d.textContent = d.desc;
     P.g.innerHTML = d.tags.map(t => `<span>${t}</span>`).join('');
     P.panel.style.setProperty('--accent', d.accent);
+    const dBtn = $('#dBtn');
+    if (dBtn && d.slug) dBtn.href = `domains/domain.html?d=${encodeURIComponent(d.slug)}`;
     [P.t, P.d, P.g].forEach(n => { n.classList.remove('swap'); void n.offsetWidth; n.classList.add('swap'); });
   }
   function restartAuto() {
@@ -492,7 +493,7 @@
           <p>${d.desc}</p>
           <div class="tags">${d.tags.map(t => `<span>${t}</span>`).join('')}</div>
         </div>
-        <a href="#join" class="btn-block">Understand more <i class="bi bi-arrow-right ms-2"></i></a>
+        <a href="domains/domain.html?d=${encodeURIComponent(d.slug)}" class="btn-block">Understand more <i class="bi bi-arrow-right ms-2"></i></a>
       </article>`).join('');
 
     const filterBtns = $$('.mobile-filter-btn', mFilters);
@@ -540,6 +541,7 @@
     $('#perkTitle').textContent = p.title; $('#perkDesc').textContent = p.desc;
     $('#perkList').innerHTML = p.list.map(t => `<li>${t}</li>`).join('');
     $('#perkBtn').style.setProperty('--g', p.grad);
+    if (p.href) $('#perkBtn').href = p.href;
     $$('#perkCard .perk-art, #perkCard .perk-body').forEach(n => { n.classList.remove('perk-anim'); void n.offsetWidth; n.classList.add('perk-anim'); });
   }
   $('#perkPrev').addEventListener('click', () => showPerk(pIdx - 1));

@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="../components/navbar.css" />
   <link rel="stylesheet" href="../components/blog_feed.css" />
   <script src="../components/blog_feed.js"></script>
   <style>
@@ -890,8 +891,7 @@
   </style>
 </head>
 <body class="bg-grid">
-
-  <div class="top-gradient-bar" aria-hidden="true"></div>
+  <her-navbar active-page="profile" base-path="../"></her-navbar>
 
   <!-- Corner Dark / Light Mode Toggle -->
   <button type="button" class="theme-corner-btn" id="themeToggleBtn" onclick="toggleTheme()" aria-label="Toggle color theme">
@@ -919,12 +919,11 @@
           </div>
         </div>
 
-        <div class="hero-side-column">
-          <div class="hero-actions">
-            <!-- Dummy Button for Write New Article -->
-            <button type="button" class="btn-grad" style="--g:var(--g-r)">
+        <div class="hero-side-column" id="heroSideActions">
+          <div class="hero-actions" id="heroOwnerActions">
+            <a href="../other_pages/blog_editor/editor.html" class="btn-grad" style="--g:var(--g-r); text-decoration:none;">
               <i class="bi bi-pencil-square"></i> Write New Blog
-            </button>
+            </a>
             <button type="button" class="btn-line" onclick="openEditModal()">
               <i class="bi bi-sliders"></i> Edit Profile
             </button>
@@ -1162,10 +1161,119 @@
       ]
     };
 
+    const KNOWN_STUDENT_PROFILES = {
+      B126116: FALLBACK_PROFILE_DATA,
+      B125042: { id: "usr_4c19d2", name: "Arman Rath", email: "b125042@iiit-bh.ac.in", student_id: "B125042", desc: "Focusing on Module-LWE lattice cryptography, NIST PQC migration (ML-KEM / ML-DSA), and hybrid quantum-classical security architectures.", profile_link: [{ name: "GitHub", link: "https://github.com/armanrath" }, { name: "LinkedIn", link: "https://linkedin.com/in/armanrath" }], tags: ["Quantum Cryptography", "PQC", "Lattice Crypto", "TLS 1.3"], verticals: ["Quantum Coordinator", "PQC Research"] },
+      B125088: { id: "usr_9a31e4", name: "Ananya Mohanty", email: "b125088@iiit-bh.ac.in", student_id: "B125088", desc: "Building underwater image enhancement pipelines, low-visibility restoration transformers, and edge-ready computer vision benchmarks.", profile_link: [{ name: "GitHub", link: "https://github.com/ananyamohanty" }], tags: ["Computer Vision", "Deep Learning", "Underwater Vision", "PyTorch"], verticals: ["AI & Vision Lead", "Edge Inference"] },
+      B126019: { id: "usr_7b50f1", name: "Rohan Patnaik", email: "b126019@iiit-bh.ac.in", student_id: "B126019", desc: "Exploring thermal-RGB multimodal image fusion, real-time object tracking, and quantized neural networks for embedded vision nodes.", profile_link: [{ name: "GitHub", link: "https://github.com/rohanpatnaik" }], tags: ["Image Fusion", "Computer Vision", "Edge AI", "OpenCV"], verticals: ["AI & Vision", "Multimodal Perception"] },
+      B225034: { id: "usr_2d88c3", name: "Siddharth Nayak", email: "b225034@iiit-bh.ac.in", student_id: "B225034", desc: "Designing Physically Unclonable Functions (PUFs), FPGA-based True Random Number Generators, and silicon fingerprinting primitives.", profile_link: [{ name: "GitHub", link: "https://github.com/siddharthnayak" }], tags: ["Hardware Security", "PUFs", "FPGA", "TRNG"], verticals: ["Hardware Security Lead", "Silicon Trust"] },
+      B226051: { id: "usr_5e41b7", name: "Priya Sahoo", email: "b226051@iiit-bh.ac.in", student_id: "B226051", desc: "Researching differential power side-channel analysis, masked AES hardware implementations, and RTL Trojan auditing.", profile_link: [{ name: "GitHub", link: "https://github.com/priyasahoo" }], tags: ["Side-channel Analysis", "Hardware Security", "AES", "RTL Audit"], verticals: ["Hardware Security", "Side-Channel Lab"] },
+      B225017: { id: "usr_6f12a8", name: "Debashish Mishra", email: "b225017@iiit-bh.ac.in", student_id: "B225017", desc: "Working on open-source RTL-to-GDSII physical synthesis with OpenLane, RISC-V cores, and low-power CMOS accelerator architectures.", profile_link: [{ name: "GitHub", link: "https://github.com/debashishmishra" }], tags: ["VLSI", "Chip Design", "RISC-V", "SystemVerilog"], verticals: ["Nanoelectronics & VLSI Lead", "ASIC Flow"] },
+      B226073: { id: "usr_3a74d9", name: "Sneha Tripathy", email: "b226073@iiit-bh.ac.in", student_id: "B226073", desc: "Investigating systolic-array AI hardware accelerators, compute-in-memory SRAM macros, and nanoscale 2D-material transistor modeling.", profile_link: [{ name: "GitHub", link: "https://github.com/snehatripathy" }], tags: ["Hardware for AI", "VLSI", "2D Materials", "TCAD"], verticals: ["Nanoelectronics & VLSI", "AI Accelerators"] },
+      B125064: { id: "usr_1c93e5", name: "Subham Behera", email: "b125064@iiit-bh.ac.in", student_id: "B125064", desc: "Applying SAR and Sentinel-2 multispectral satellite analytics for coastal erosion mapping and cyclone impact assessment in Odisha.", profile_link: [{ name: "GitHub", link: "https://github.com/subhambehera" }], tags: ["Remote Sensing", "Satellite Data", "SAR Imagery", "GIS Analytics"], verticals: ["Remote Sensing Lead", "Earth Observation"] },
+      B426028: { id: "usr_8d26f0", name: "Ritika Dash", email: "b426028@iiit-bh.ac.in", student_id: "B426028", desc: "Developing hyperspectral unmixing models, flood inundation pipelines, and geospatial deep learning workflows for disaster management.", profile_link: [{ name: "GitHub", link: "https://github.com/ritikadash" }], tags: ["Earth Observation", "Remote Sensing", "Hyperspectral Imaging", "Disaster Management"], verticals: ["Remote Sensing", "Geospatial AI"] },
+      B325011: { id: "usr_4e62c1", name: "Ayushman Senapati", email: "b325011@iiit-bh.ac.in", student_id: "B325011", desc: "Building ROS2 autonomous navigation stacks, LiDAR-inertial odometry, and real-time trajectory planners for aerial UAVs.", profile_link: [{ name: "GitHub", link: "https://github.com/ayushmansenapati" }], tags: ["ROS2", "Autonomous Drones", "SLAM & Navigation", "Sensor Fusion"], verticals: ["Robotics Lead", "Aerial Autonomy"] },
+      B326045: { id: "usr_9f04a2", name: "Tanvi Panda", email: "b326045@iiit-bh.ac.in", student_id: "B326045", desc: "Researching decentralized swarm coordination, reinforcement learning flight controllers, and onboard embedded perception.", profile_link: [{ name: "GitHub", link: "https://github.com/tanvipanda" }], tags: ["Swarm Robotics", "ROS2", "Path Planning", "Embedded Systems"], verticals: ["Robotics & Drones", "Control Systems"] },
+      B225092: { id: "usr_7c58b3", name: "Pratiksha Swain", email: "b225092@iiit-bh.ac.in", student_id: "B225092", desc: "Simulating Spin-Orbit Torque (SOT) MRAM bitcells, magnetic tunnel junctions, and non-volatile neuromorphic spin logic.", profile_link: [{ name: "GitHub", link: "https://github.com/pratikshaswain" }], tags: ["Spintronics", "MRAM", "Spin-Orbit Torque", "Quantum Devices"], verticals: ["Spintronics Lead", "Non-Volatile Memory"] },
+      B226014: { id: "usr_5b17d6", name: "Aditya Kar", email: "b226014@iiit-bh.ac.in", student_id: "B226014", desc: "Exploring magnetic skyrmion dynamics, topological spin transport, and DFT simulation of 2D spintronic heterostructures.", profile_link: [{ name: "GitHub", link: "https://github.com/adityakar" }], tags: ["Spintronics", "Skyrmions", "Topological Materials", "DFT Simulation"], verticals: ["Spintronics", "Quantum Materials"] }
+    };
+
     let profileState = {};
     let draftProfileLink = [];
+    let isOwnProfile = true;
+
+    function getAuthUser() {
+      try {
+        if (window.HerAuth && typeof window.HerAuth.getUser === 'function') {
+          return window.HerAuth.getUser();
+        }
+        const raw = localStorage.getItem('herclub_user') || localStorage.getItem('her-auth-user');
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function syncOwnerActionsVisibility() {
+      const actionsWrap = document.getElementById('heroOwnerActions');
+      const sideCol = document.getElementById('heroSideActions');
+      if (!actionsWrap) return;
+      if (isOwnProfile) {
+        actionsWrap.style.display = '';
+        actionsWrap.removeAttribute('aria-hidden');
+        if (sideCol) sideCol.style.display = '';
+      } else {
+        actionsWrap.style.display = 'none';
+        actionsWrap.setAttribute('aria-hidden', 'true');
+        if (sideCol) sideCol.style.display = 'none';
+      }
+    }
 
     async function loadProfile() {
+      const params = new URLSearchParams(window.location.search);
+      const requestedId = (params.get('id') || params.get('student_id') || '').trim().toUpperCase();
+      const authUser = getAuthUser();
+
+      if (requestedId) {
+        const authStudentId = authUser && authUser.student_id ? String(authUser.student_id).toUpperCase() : '';
+        const authUid = authUser && authUser.id ? String(authUser.id).toUpperCase() : '';
+        isOwnProfile = Boolean(authUser && (requestedId === authStudentId || requestedId === authUid));
+      } else {
+        isOwnProfile = true;
+      }
+
+      if (!isOwnProfile && requestedId) {
+        let foundProfile = null;
+        try {
+          const profilesRes = await fetch('./profiles_sample.json');
+          if (profilesRes.ok) {
+            const list = await profilesRes.json();
+            if (Array.isArray(list)) {
+              foundProfile = list.find(p =>
+                String(p.student_id || '').toUpperCase() === requestedId ||
+                String(p.id || '').toUpperCase() === requestedId
+              ) || null;
+            }
+          }
+        } catch (_) {}
+
+        if (foundProfile) {
+          profileState = structuredClone(foundProfile);
+        } else if (KNOWN_STUDENT_PROFILES[requestedId]) {
+          profileState = structuredClone(KNOWN_STUDENT_PROFILES[requestedId]);
+        } else {
+          profileState = {
+            id: 'usr_' + requestedId.toLowerCase(),
+            name: 'HER Club Member (' + requestedId + ')',
+            email: requestedId.toLowerCase() + '@iiit-bh.ac.in',
+            student_id: requestedId,
+            desc: 'HER Club student researcher at IIIT Bhubaneswar.',
+            profile_link: [],
+            tags: [],
+            verticals: ['HER Club Member']
+          };
+          try {
+            const blogsRes = await fetch('../components/blogs_sample.json');
+            if (blogsRes.ok) {
+              const allBlogs = await blogsRes.json();
+              const matched = Array.isArray(allBlogs)
+                ? allBlogs.find(b => b.author && (String(b.author.student_id || '').toUpperCase() === requestedId || String(b.author.id || '').toUpperCase() === requestedId))
+                : null;
+              if (matched && matched.author) {
+                profileState.name = matched.author.name || profileState.name;
+                profileState.student_id = matched.author.student_id || profileState.student_id;
+                profileState.email = (profileState.student_id || requestedId).toLowerCase() + '@iiit-bh.ac.in';
+                profileState.tags = Array.isArray(matched.tags) ? [...matched.tags] : [];
+                profileState.verticals = matched.vertical ? [matched.vertical.replace(/_/g, ' ').toUpperCase()] : profileState.verticals;
+              }
+            }
+          } catch (_) {}
+        }
+        syncOwnerActionsVisibility();
+        renderProfile();
+        return;
+      }
+
       try {
         const response = await fetch('./profile_samp.json');
         if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -1174,6 +1282,18 @@
         console.warn('Direct file:// fetch blocked by browser; using embedded fallback JSON. Run a local server (e.g., Live Server or python -m http.server) to load external JSON dynamically.', error);
         profileState = structuredClone(FALLBACK_PROFILE_DATA);
       }
+
+      if (authUser && authUser.email) {
+        if (authUser.id) profileState.id = authUser.id;
+        if (authUser.name) profileState.name = authUser.name;
+        if (authUser.email) profileState.email = authUser.email;
+        if (authUser.student_id) profileState.student_id = authUser.student_id;
+        if (authUser.desc || authUser.bio) profileState.desc = authUser.desc || authUser.bio;
+        if (Array.isArray(authUser.verticals) && authUser.verticals.length) profileState.verticals = authUser.verticals;
+        if (Array.isArray(authUser.tags) && authUser.tags.length) profileState.tags = authUser.tags;
+        if (Array.isArray(authUser.profile_link)) profileState.profile_link = authUser.profile_link;
+      }
+      syncOwnerActionsVisibility();
       renderProfile();
     }
 
@@ -1315,7 +1435,7 @@
 
     /* Edit Profile Modal */
     function openEditModal() {
-      if (!profileState.name) return;
+      if (!isOwnProfile || !profileState.name) return;
       document.getElementById('inputName').value = profileState.name || '';
       document.getElementById('inputId').value = profileState.student_id || '';
       document.getElementById('inputEmail').value = profileState.email || '';
@@ -1387,6 +1507,23 @@
       renderProfile();
       closeEditModal();
 
+      if (isOwnProfile) {
+        const authUser = getAuthUser();
+        if (authUser && window.HerAuth && typeof window.HerAuth.login === 'function') {
+          window.HerAuth.login({
+            ...authUser,
+            name: profileState.name,
+            student_id: profileState.student_id,
+            email: profileState.email,
+            verticals: profileState.verticals,
+            tags: profileState.tags,
+            desc: profileState.desc,
+            bio: profileState.desc,
+            profile_link: profileState.profile_link
+          });
+        }
+      }
+
       // In production, POST/PUT profileState to your backend endpoint here.
       console.log('Saved profile state:', profileState);
     }
@@ -1401,5 +1538,8 @@
     // Initialize
     loadProfile();
   </script>
+  <script src="../components/auth.js"></script>
+  <script src="../components/router.js"></script>
+  <script src="../components/her-navbar.js"></script>
 </body>
 </html>
