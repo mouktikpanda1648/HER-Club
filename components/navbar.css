@@ -263,6 +263,39 @@ her-navbar {
   transform: scaleX(1);
 }
 
+/* Prominent Matchmaking Nav Highlight */
+.her-navbar-shell .her-nav-link-featured {
+  padding: 0.34rem 0.78rem !important;
+  border: 1.5px solid transparent;
+  border-image: var(--g-r, linear-gradient(135deg, #6b3fc0, #f857d0)) 1;
+  background: linear-gradient(135deg, rgba(107, 63, 192, 0.08), rgba(248, 87, 208, 0.08));
+  font-weight: 700 !important;
+  gap: 0.42rem;
+}
+
+.her-navbar-shell .her-nav-link-featured::after {
+  display: none;
+}
+
+.her-navbar-shell .her-nav-link-featured:hover,
+.her-navbar-shell .her-nav-link-featured.active {
+  background: var(--g-r, linear-gradient(135deg, #6b3fc0, #f857d0));
+  color: #ffffff !important;
+}
+
+.her-featured-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f857d0;
+  flex-shrink: 0;
+}
+
+.her-navbar-shell .her-nav-link-featured:hover .her-featured-dot,
+.her-navbar-shell .her-nav-link-featured.active .her-featured-dot {
+  background: #ffffff;
+}
+
 /* Architectural Dropdown Menu */
 .her-nav-caret {
   font-size: 0.65rem;

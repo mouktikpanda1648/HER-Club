@@ -262,29 +262,45 @@ export default class Router {
 
   async loadRoute(route, preMatched = undefined) {
     const token = ++this._navToken;
-
-    if (this._fetchController) {
-      this._fetchController.abort();
+    if (typeof window !== 'undefined' && window.herLoader && this.currentRoute !== null) {
+      window.herLoader.start();
     }
-    this._fetchController = typeof AbortController !== 'undefined' ? new AbortController() : null;
-
-    await this._destroyCurrentView();
-    if (token !== this._navToken) return false;
-
-    const matched = preMatched !== undefined ? preMatched : this.matchRoute(route);
-    const isNotFound = !matched;
-    const routeConfig = matched ? matched.config : this.notFoundView;
-    const routeParams = matched ? matched.params : {};
-    const viewDir = routeConfig.view;
-
-    const templateUrl = `${this.basePath}views/${viewDir}/template.html`;
-    let templateHtml = '';
 
     try {
-      const fetchOpts = this._fetchController ? { signal: this._fetchController.signal } : {};
-      const res = await fetch(templateUrl, fetchOpts);
+      if (this._fetchController) {
+        this._fetchController.abort();
+      }
+      this._fetchController = typeof AbortController !== 'undefined' ? new AbortController() : null;
+
+      await this._destroyCurrentView();
       if (token !== this._navToken) return false;
-      if (!res.ok) {
+
+      const matched = preMatched !== undefined ? preMatched : this.matchRoute(route);
+      const isNotFound = !matched;
+      const routeConfig = matched ? matched.config : this.notFoundView;
+      const routeParams = matched ? matched.params : {};
+      const viewDir = routeConfig.view;
+
+      const templateUrl = `${this.basePath}views/${viewDir}/template.html`;
+      let templateHtml = '';
+
+      try {
+        const fetchOpts = this._fetchController ? { signal: this._fetchController.signal } : {};
+        const res = await fetch(templateUrl, fetchOpts);
+        if (token !== this._navToken) return false;
+        if (!res.ok) {
+          if (isNotFound) {
+            this.currentRoute = route;
+            this.currentRouteConfig = routeConfig;
+            this._renderFallback404(route);
+            this._syncShellMetadata(route, routeConfig);
+            return false;
+          }
+          throw new Error(`HTTP ${res.status} loading template "${templateUrl}"`);
+        }
+        templateHtml = await res.text();
+      } catch (err) {
+        if (err && err.name === 'AbortError') return false;
         if (isNotFound) {
           this.currentRoute = route;
           this.currentRouteConfig = routeConfig;
@@ -292,64 +308,57 @@ export default class Router {
           this._syncShellMetadata(route, routeConfig);
           return false;
         }
-        throw new Error(`HTTP ${res.status} loading template "${templateUrl}"`);
+        throw err;
       }
-      templateHtml = await res.text();
-    } catch (err) {
-      if (err && err.name === 'AbortError') return false;
-      if (isNotFound) {
-        this.currentRoute = route;
-        this.currentRouteConfig = routeConfig;
-        this._renderFallback404(route);
-        this._syncShellMetadata(route, routeConfig);
-        return false;
+
+      if (token !== this._navToken) return false;
+
+      if (this.container) {
+        this.container.innerHTML = templateHtml;
+        this.hydrateLinks(this.container);
       }
-      throw err;
+      this.hydrateLinks(document);
+
+      const scriptUrl = (typeof window !== 'undefined' && window.location && /^https?:$/i.test(window.location.protocol))
+        ? new URL(`${this.basePath}views/${viewDir}/script.js`, window.location.origin).href
+        : new URL(`../views/${viewDir}/script.js`, import.meta.url).href;
+
+      const viewModule = await import(scriptUrl);
+      if (token !== this._navToken) return false;
+
+      const ViewClass = viewModule && viewModule.default;
+      if (typeof ViewClass !== 'function') {
+        throw new TypeError(`View "${viewDir}/script.js" must export a default class.`);
+      }
+
+      const viewInstance = new ViewClass({
+        basePath: this.basePath,
+        container: this.container,
+        route,
+        params: routeParams,
+        routeConfig,
+        router: this
+      });
+
+      this.currentView = viewInstance;
+      this.currentRoute = route;
+      this.currentRouteConfig = routeConfig;
+
+      if (typeof viewInstance.init === 'function') {
+        await viewInstance.init();
+      }
+
+      if (token !== this._navToken) return false;
+
+      this._syncShellMetadata(route, routeConfig, routeParams);
+      this._performScrollTarget();
+
+      return !isNotFound;
+    } finally {
+      if (token === this._navToken && typeof window !== 'undefined' && window.herLoader) {
+        window.herLoader.done();
+      }
     }
-
-    if (token !== this._navToken) return false;
-
-    if (this.container) {
-      this.container.innerHTML = templateHtml;
-      this.hydrateLinks(this.container);
-    }
-    this.hydrateLinks(document);
-
-    const scriptUrl = (typeof window !== 'undefined' && window.location && /^https?:$/i.test(window.location.protocol))
-      ? new URL(`${this.basePath}views/${viewDir}/script.js`, window.location.origin).href
-      : new URL(`../views/${viewDir}/script.js`, import.meta.url).href;
-
-    const viewModule = await import(scriptUrl);
-    if (token !== this._navToken) return false;
-
-    const ViewClass = viewModule && viewModule.default;
-    if (typeof ViewClass !== 'function') {
-      throw new TypeError(`View "${viewDir}/script.js" must export a default class.`);
-    }
-
-    const viewInstance = new ViewClass({
-      basePath: this.basePath,
-      container: this.container,
-      route,
-      params: routeParams,
-      routeConfig,
-      router: this
-    });
-
-    this.currentView = viewInstance;
-    this.currentRoute = route;
-    this.currentRouteConfig = routeConfig;
-
-    if (typeof viewInstance.init === 'function') {
-      await viewInstance.init();
-    }
-
-    if (token !== this._navToken) return false;
-
-    this._syncShellMetadata(route, routeConfig, routeParams);
-    this._performScrollTarget();
-
-    return !isNotFound;
   }
 
   _performScrollTarget() {

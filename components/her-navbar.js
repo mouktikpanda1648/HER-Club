@@ -352,6 +352,7 @@
       if (isLoggedIn) {
         return [
           homeSectionItem('home', 'Home', isHomePage ? 'top' : ''),
+          { key: 'matchmaking', label: 'Matchmaking', route: '/matchmaking', href: this._routeHref('/matchmaking'), featured: true, icon: 'bi-intersect' },
           {
             key: 'domains',
             label: 'Domains',
@@ -367,7 +368,6 @@
             scrollTarget: 'channels',
             dropdown: channelDropdown
           },
-          { key: 'matchmaking', label: 'Matchmaking', route: '/matchmaking', href: this._routeHref('/matchmaking') },
           { key: 'resources', label: 'Resources', route: '/resources', href: this._routeHref('/resources') }
         ];
       }
@@ -424,10 +424,13 @@
           : '';
 
         const scrollAttr = item.scrollTarget ? ` data-scroll="${escapeHtml(item.scrollTarget)}"` : '';
+        const featuredCls = item.featured ? ' her-nav-link-featured' : '';
+        const iconHtml = item.icon ? `<i class="bi ${escapeHtml(item.icon)}" aria-hidden="true"></i>` : '';
+        const pulseDot = item.featured ? '<span class="her-featured-dot" aria-hidden="true"></span>' : '';
         return `
           <li class="nav-item her-nav-item${hasDropdown ? ' has-dropdown' : ''}">
-            <a class="nav-link${active === item.key ? ' active' : ''}" href="${escapeHtml(item.href)}" data-route="${escapeHtml(item.route)}"${scrollAttr}${hasDropdown ? ' aria-haspopup="true" aria-expanded="false"' : ''}>
-              <span>${escapeHtml(item.label)}</span>
+            <a class="nav-link${featuredCls}${active === item.key ? ' active' : ''}" href="${escapeHtml(item.href)}" data-route="${escapeHtml(item.route)}"${scrollAttr}${hasDropdown ? ' aria-haspopup="true" aria-expanded="false"' : ''}>
+              ${pulseDot}${iconHtml}<span>${escapeHtml(item.label)}</span>
               ${hasDropdown ? '<i class="bi bi-chevron-down her-nav-caret" aria-hidden="true"></i>' : ''}
             </a>
             ${dropdownHtml}

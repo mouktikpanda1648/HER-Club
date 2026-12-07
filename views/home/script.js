@@ -5,11 +5,39 @@
    ========================================================================== */
 
 const ANNOUNCEMENTS = [
-  { num: '01', tag: 'Cohort', grad: 'var(--g-r)', date: 'Nov 28, 2026', text: 'Autumn 2026 R&D Project Matchmaking applications are now open for 1st & 2nd year students.' },
-  { num: '02', tag: 'Global', grad: 'var(--g-h)', date: 'Dec 03, 2026', text: 'Live Q&A session with US Graduate School Admission Chairs on MS/PhD SOP strategy.' },
-  { num: '03', tag: 'Venture', grad: 'var(--g-e)', date: 'Dec 09, 2026', text: 'Campus Incubation Cell prototype pitch registrations close this Friday at 6:00 PM.' },
-  { num: '04', tag: 'MoU', grad: 'var(--g-h)', date: 'Dec 14, 2026', text: 'Winter Semiconductor & Hardware Security workshop in collaboration with our Dutch & UK industry partners.' }
+  {
+    title: 'Autumn 2026 R&D Matchmaking',
+    desc: 'Project matchmaking applications are now open for 1st & 2nd year students across all seven verticals.',
+    datetime: '2026-11-28T10:00:00+05:30'
+  },
+  {
+    title: 'US Grad School Admission Q&A',
+    desc: 'Live interactive session with US Graduate School Admission Chairs on MS/PhD SOP strategy.',
+    datetime: '2026-12-03T18:30:00+05:30'
+  },
+  {
+    title: 'Incubation Prototype Pitch',
+    desc: 'Campus Incubation Cell prototype pitch registrations close this Friday at 6:00 PM.',
+    datetime: '2026-12-09T18:00:00+05:30'
+  },
+  {
+    title: 'Semiconductor & Security Workshop',
+    desc: 'Winter Semiconductor & Hardware Security workshop with our Dutch & UK industry partners.',
+    datetime: '2026-12-14T14:00:00+05:30'
+  }
 ];
+
+function formatAnnouncementDateTime(raw) {
+  const dt = new Date(raw);
+  if (Number.isNaN(dt.getTime())) return String(raw || '');
+  return dt.toLocaleString('en-US', {
+    month: 'short',
+    day: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
 
 const DOMAINS = [
   { slug: 'quantum', route: '/quantum', name: 'Quantum Information and Computation', short: 'Quantum', icon: 'bi-cpu', pos: [0, 0],
@@ -165,24 +193,31 @@ export default class HomeView {
     const annDrawer = this.$('#announcementDrawer');
 
     if (annTrack && annList) {
-      const tickerHTML = ANNOUNCEMENTS.map(a => `
-        <span class="ann-item">
-          <span class="ann-tag" style="--tag-g:${a.grad}">${a.tag}</span>
-          <span>${a.text}</span>
-        </span>`).join('');
+      const tickerHTML = ANNOUNCEMENTS.map(a => {
+        const formattedDt = formatAnnouncementDateTime(a.datetime);
+        return `
+          <span class="ann-item">
+            <span class="ann-item-title">${a.title}</span>
+            <span class="ann-item-sep" aria-hidden="true">&middot;</span>
+            <span class="ann-item-desc">${a.desc}</span>
+            <time class="ann-item-time" datetime="${a.datetime}"><i class="bi bi-clock" aria-hidden="true"></i> ${formattedDt}</time>
+          </span>`;
+      }).join('');
       annTrack.innerHTML = tickerHTML + tickerHTML;
 
-      annList.innerHTML = ANNOUNCEMENTS.map(a => `
-        <li>
-          <div class="announcement-list-top">
-            <div>
-              <span class="ann-num me-2">${a.num}</span>
-              <span class="ann-tag" style="--tag-g:${a.grad}">${a.tag}</span>
+      annList.innerHTML = ANNOUNCEMENTS.map(a => {
+        const formattedDt = formatAnnouncementDateTime(a.datetime);
+        return `
+          <li>
+            <div class="announcement-list-top">
+              <h3 class="announcement-item-title">${a.title}</h3>
+              <time class="announcement-date" datetime="${a.datetime}">
+                <i class="bi bi-calendar3" aria-hidden="true"></i> ${formattedDt}
+              </time>
             </div>
-            <span class="announcement-date">${a.date}</span>
-          </div>
-          <div>${a.text}</div>
-        </li>`).join('');
+            <p class="announcement-item-desc">${a.desc}</p>
+          </li>`;
+      }).join('');
     }
 
     if (annBar && annToggle && annDrawer && window.bootstrap?.Collapse) {

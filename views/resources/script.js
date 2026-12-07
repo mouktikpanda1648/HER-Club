@@ -160,29 +160,6 @@ export default class ResourcesView {
     return this.container ? this.container.querySelector(sel) : null;
   }
 
-  _syncThemeButton(theme) {
-    const icon = this.$('#themeIcon');
-    const label = this.$('#themeLabel');
-    if (theme === 'dark') {
-      if (icon) icon.className = 'bi bi-sun-fill';
-      if (label) label.textContent = 'Light';
-    } else {
-      if (icon) icon.className = 'bi bi-moon-stars-fill';
-      if (label) label.textContent = 'Dark';
-    }
-  }
-
-  _applyTheme(theme) {
-    document.documentElement.setAttribute('data-theme', theme);
-    this._syncThemeButton(theme);
-    try {
-      localStorage.setItem('her-theme', theme);
-    } catch (_) {}
-    if (typeof window.dispatchEvent === 'function' && typeof window.CustomEvent === 'function') {
-      window.dispatchEvent(new window.CustomEvent('her-theme-change', { detail: { theme } }));
-    }
-  }
-
   _renderGrid() {
     const grid = this.$('#resourceGrid');
     const badge = this.$('#resCountBadge');
@@ -247,19 +224,6 @@ export default class ResourcesView {
 
     this.router?.hydrateLinks(this.container);
     this._renderGrid();
-
-    const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
-    this._syncThemeButton(currentTheme);
-
-    this.$('#themeToggleBtn')?.addEventListener('click', () => {
-      const curr = document.documentElement.getAttribute('data-theme') || 'light';
-      this._applyTheme(curr === 'dark' ? 'light' : 'dark');
-    }, { signal });
-
-    window.addEventListener('her-theme-change', e => {
-      const next = e.detail && e.detail.theme;
-      if (next === 'dark' || next === 'light') this._syncThemeButton(next);
-    }, { signal });
 
     const grid = this.$('#resourceGrid');
     grid?.addEventListener('click', e => {

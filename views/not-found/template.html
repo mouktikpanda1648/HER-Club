@@ -1,15 +1,36 @@
 <!-- View HTML Fragment: views/not-found/template.html -->
-<section class="container-xxl py-5" aria-label="Page Not Found">
-  <div style="max-width:620px;margin:2rem auto;border:2px solid var(--line);background:var(--surface);padding:2rem;">
-    <div style="font-family:var(--mono);font-size:0.74rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:0.5rem;">
-      404 &middot; Route Not Found
+<section class="container-xxl py-5" aria-label="404 Page Not Found" style="min-height:calc(100vh - 140px);display:grid;place-items:center;">
+  <div style="width:100%;max-width:680px;border:2px solid var(--line);border-top:6px solid transparent;border-image:var(--g-r) 1;background:var(--surface);padding:clamp(1.5rem,4vw,2.75rem);position:relative;overflow:hidden;">
+    <div style="font-family:var(--mono);font-size:0.74rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);display:inline-flex;align-items:center;gap:0.45rem;margin-bottom:0.85rem;">
+      <i class="bi bi-exclamation-diamond" aria-hidden="true"></i>
+      <span>ERR_ROUTE_NOT_FOUND &middot; HTTP 404</span>
     </div>
-    <h1 style="font-family:var(--mono);font-size:1.5rem;font-weight:700;margin:0 0 0.75rem;color:var(--ink);">
-      Page Unavailable
+
+    <div style="font-family:var(--mono);font-size:clamp(3.2rem,9vw,5.2rem);font-weight:700;line-height:0.95;letter-spacing:-0.04em;background:var(--g-r);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:0.65rem;">
+      404
+    </div>
+
+    <h1 style="font-family:var(--mono);font-size:clamp(1.25rem,3vw,1.65rem);font-weight:700;margin:0 0 0.75rem;color:var(--ink);">
+      Page Not Found
     </h1>
-    <p style="font-family:var(--mono);font-size:0.88rem;line-height:1.6;color:var(--muted);margin:0 0 1.4rem;">
-      The requested route <code id="notFoundPath">/</code> does not match any active view in the HER Club workspace.
+
+    <p style="font-family:var(--mono);font-size:0.88rem;line-height:1.65;color:var(--muted);margin:0 0 1.6rem;">
+      The path <code id="notFoundPath" style="padding:0.12rem 0.42rem;border:1px solid var(--line);background:var(--tint);color:var(--ink);">/</code> does not exist in the HER Club workspace or may have moved.
     </p>
-    <a href="/" data-route="/" class="btn-grad g-h">Back to Home <i class="bi bi-arrow-right ms-2" aria-hidden="true"></i></a>
+
+    <div style="display:flex;flex-wrap:wrap;gap:0.65rem;align-items:center;">
+      <a href="/" data-route="/" class="btn-grad g-h">
+        <i class="bi bi-house-door me-1" aria-hidden="true"></i> Back to Home
+      </a>
+      <a href="/quantum" data-route="/quantum" class="btn-line" style="text-decoration:none;">
+        <i class="bi bi-cpu me-1" aria-hidden="true"></i> Research Verticals
+      </a>
+      <a href="/blog" data-route="/blog" class="btn-line" style="text-decoration:none;">
+        <i class="bi bi-journal-text me-1" aria-hidden="true"></i> Research Blog
+      </a>
+      <a href="/matchmaking" data-route="/matchmaking" id="notFoundMatchLink" class="btn-line" style="text-decoration:none;display:none;">
+        <i class="bi bi-intersect me-1" aria-hidden="true"></i> Matchmaking
+      </a>
+    </div>
   </div>
 </section>

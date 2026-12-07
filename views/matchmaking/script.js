@@ -233,7 +233,6 @@ export default class MatchmakingView {
     if (this._destroyed) return;
 
     this._restoreSavedViewMode();
-    this._initTheme();
     this._bindEvents();
 
     this._syncTagRowPlacement(false);
@@ -324,10 +323,7 @@ export default class MatchmakingView {
       pitchModalTitle: this.$('#pitchModalTitle'),
       pitchModalInfo: this.$('#pitchModalInfo'),
       pitchNoteLabel: this.$('#pitchNoteLabel'),
-      pitchSubmitBtn: this.$('#pitchSubmitBtn'),
-      themeToggleBtn: this.$('#themeToggleBtn'),
-      themeIcon: this.$('#themeIcon'),
-      themeLabel: this.$('#themeLabel')
+      pitchSubmitBtn: this.$('#pitchSubmitBtn')
     };
   }
 
@@ -494,11 +490,6 @@ export default class MatchmakingView {
       if (d.dropdownEl?.classList.contains('open')) this._closeDropdown();
       if (d.consoleBox?.classList.contains('is-expanded')) this._closeConsoleExtension();
       if (d.pitchModal?.classList.contains('open')) this._closePitchModal();
-    }, { signal });
-
-    d.themeToggleBtn?.addEventListener('click', () => {
-      const current = document.documentElement.getAttribute('data-theme') || 'light';
-      this._applyTheme(current === 'dark' ? 'light' : 'dark');
     }, { signal });
   }
 
@@ -1103,40 +1094,5 @@ export default class MatchmakingView {
         : `<i class="bi bi-check-circle-fill me-1"></i> Added to <strong>${escapeHtml(this.activeModalProf.name)}</strong>'s next cohort alert list!`;
       pitchStatusMsg.classList.add('show');
     }
-  }
-
-  _syncThemeButton(theme) {
-    const { themeIcon, themeLabel } = this._dom;
-    if (!themeIcon || !themeLabel) return;
-    if (theme === 'dark') {
-      themeIcon.className = 'bi bi-sun-fill';
-      themeLabel.textContent = 'Light';
-    } else {
-      themeIcon.className = 'bi bi-moon-stars-fill';
-      themeLabel.textContent = 'Dark';
-    }
-  }
-
-  _applyTheme(theme) {
-    document.documentElement.setAttribute('data-theme', theme);
-    document.body?.setAttribute('data-theme', theme);
-    this._syncThemeButton(theme);
-    try {
-      localStorage.setItem('her-theme', theme);
-    } catch (_) {}
-    window.dispatchEvent(new CustomEvent('her-theme-change', { detail: { theme } }));
-  }
-
-  _initTheme() {
-    let initial = document.documentElement.getAttribute('data-theme') || 'light';
-    try {
-      const saved = localStorage.getItem('her-theme');
-      if (saved === 'dark' || saved === 'light') {
-        initial = saved;
-      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        initial = 'dark';
-      }
-    } catch (_) {}
-    this._applyTheme(initial);
   }
 }

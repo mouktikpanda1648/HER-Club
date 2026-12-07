@@ -113,29 +113,6 @@ export default class ProfileView {
     }
   }
 
-  _syncThemeButton(theme) {
-    const icon = this.$('#themeIcon');
-    const label = this.$('#themeLabel');
-    if (theme === 'dark') {
-      if (icon) icon.className = 'bi bi-sun-fill';
-      if (label) label.textContent = 'Light';
-    } else {
-      if (icon) icon.className = 'bi bi-moon-stars-fill';
-      if (label) label.textContent = 'Dark';
-    }
-  }
-
-  _applyTheme(theme) {
-    document.documentElement.setAttribute('data-theme', theme);
-    this._syncThemeButton(theme);
-    try {
-      localStorage.setItem('her-theme', theme);
-    } catch (_) {}
-    if (typeof window.dispatchEvent === 'function' && typeof window.CustomEvent === 'function') {
-      window.dispatchEvent(new window.CustomEvent('her-theme-change', { detail: { theme } }));
-    }
-  }
-
   _renderProfile() {
     const p = this._profileState;
     if (!p || !p.name) return;
@@ -373,19 +350,6 @@ export default class ProfileView {
     if (this._destroyed) return;
 
     this.router?.hydrateLinks(this.container);
-
-    const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
-    this._syncThemeButton(currentTheme);
-
-    this.$('#themeToggleBtn')?.addEventListener('click', () => {
-      const curr = document.documentElement.getAttribute('data-theme') || 'light';
-      this._applyTheme(curr === 'dark' ? 'light' : 'dark');
-    }, { signal });
-
-    window.addEventListener('her-theme-change', e => {
-      const next = e.detail && e.detail.theme;
-      if (next === 'dark' || next === 'light') this._syncThemeButton(next);
-    }, { signal });
 
     this.$('#btnEditProfile')?.addEventListener('click', () => this._openEditModal(), { signal });
     this.$('#btnCloseEditModal')?.addEventListener('click', () => this._closeEditModal(), { signal });
