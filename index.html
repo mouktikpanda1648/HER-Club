@@ -44,7 +44,21 @@
   <her-navbar active-page="home" transparent></her-navbar>
 
   <!-- Single SPA View Mount Landmark -->
-  <main id="app" tabindex="-1"></main>
+  <main id="app" tabindex="-1">
+    <div id="spaFallbackNotice" hidden style="max-width:640px;margin:6rem auto 3rem;padding:2rem;border:2px solid var(--line,#1b1b1b);background:var(--surface,#fff);font-family:var(--mono,monospace);">
+      <h1 style="font-size:1.25rem;margin:0 0 0.75rem;">Local Server Required for ES Module SPA</h1>
+      <p style="font-size:0.9rem;line-height:1.6;margin:0 0 1rem;color:var(--muted,#555);">
+        Browsers block ES module imports and <code>fetch()</code> template loading over <code>file://</code> URLs.
+        Serve this folder over HTTP (for example with VS Code Live Server or <code>npx serve .</code>) or open your hosted GitHub Pages URL.
+      </p>
+    </div>
+    <script>
+      if (window.location.protocol === 'file:') {
+        var notice = document.getElementById('spaFallbackNotice');
+        if (notice) notice.hidden = false;
+      }
+    </script>
+  </main>
 
   <footer class="site-footer">
     <div class="container-xxl d-flex flex-column flex-md-row justify-content-between gap-2 text-center text-md-start">
