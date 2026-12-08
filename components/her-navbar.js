@@ -352,7 +352,6 @@
       if (isLoggedIn) {
         return [
           homeSectionItem('home', 'Home', isHomePage ? 'top' : ''),
-          { key: 'matchmaking', label: 'Matchmaking', route: '/matchmaking', href: this._routeHref('/matchmaking'), featured: true, icon: 'bi-intersect' },
           {
             key: 'domains',
             label: 'Domains',
@@ -424,13 +423,10 @@
           : '';
 
         const scrollAttr = item.scrollTarget ? ` data-scroll="${escapeHtml(item.scrollTarget)}"` : '';
-        const featuredCls = item.featured ? ' her-nav-link-featured' : '';
-        const iconHtml = item.icon ? `<i class="bi ${escapeHtml(item.icon)}" aria-hidden="true"></i>` : '';
-        const pulseDot = item.featured ? '<span class="her-featured-dot" aria-hidden="true"></span>' : '';
         return `
           <li class="nav-item her-nav-item${hasDropdown ? ' has-dropdown' : ''}">
-            <a class="nav-link${featuredCls}${active === item.key ? ' active' : ''}" href="${escapeHtml(item.href)}" data-route="${escapeHtml(item.route)}"${scrollAttr}${hasDropdown ? ' aria-haspopup="true" aria-expanded="false"' : ''}>
-              ${pulseDot}${iconHtml}<span>${escapeHtml(item.label)}</span>
+            <a class="nav-link${active === item.key ? ' active' : ''}" href="${escapeHtml(item.href)}" data-route="${escapeHtml(item.route)}"${scrollAttr}${hasDropdown ? ' aria-haspopup="true" aria-expanded="false"' : ''}>
+              <span>${escapeHtml(item.label)}</span>
               ${hasDropdown ? '<i class="bi bi-chevron-down her-nav-caret" aria-hidden="true"></i>' : ''}
             </a>
             ${dropdownHtml}
@@ -451,8 +447,21 @@
       const displayName = user ? (user.name ? user.name.split(' ')[0] : user.student_id || 'Profile') : '';
       const initials = user ? getInitials(user.name || user.student_id) : '';
       const editorHref = this._routeHref('/blog-editor');
+      const matchmakingHref = this._routeHref('/matchmaking');
       const profileHref = this._routeHref('/profile');
       const loginHref = this._routeHref('/login');
+
+      const desktopMatchmakingHtml = isLoggedIn
+        ? `
+          <a href="${escapeHtml(matchmakingHref)}"
+             data-route="/matchmaking"
+             class="her-nav-link-featured her-desktop-auth${active === 'matchmaking' ? ' active' : ''}"
+             title="R&amp;D Internship Matchmaking">
+            <i class="bi bi-intersect" aria-hidden="true"></i>
+            <span>Matchmaking</span>
+          </a>
+        `
+        : '';
 
       // Desktop: Blog Editor Bootstrap icon + Profile button with Dropdown (View Profile + Logout)
       const desktopAuthHtml = isLoggedIn
@@ -500,6 +509,12 @@
       const mobileAuthHtml = isLoggedIn
         ? `
           <div class="her-mobile-auth">
+            <a href="${escapeHtml(matchmakingHref)}"
+               data-route="/matchmaking"
+               class="her-nav-link-featured${active === 'matchmaking' ? ' active' : ''}">
+              <i class="bi bi-intersect" aria-hidden="true"></i>
+              <span>Matchmaking</span>
+            </a>
             <a href="${escapeHtml(editorHref)}"
                data-route="/blog-editor"
                class="her-icon-action-btn${active === 'editor' ? ' active' : ''}"
@@ -544,6 +559,7 @@
             </div>
 
             <div class="her-nav-actions">
+              ${desktopMatchmakingHtml}
               ${themeButtonHtml}
               ${desktopAuthHtml}
               <button class="her-nav-toggler" type="button" aria-controls="herNavMenu" aria-expanded="false" aria-label="Toggle navigation">
