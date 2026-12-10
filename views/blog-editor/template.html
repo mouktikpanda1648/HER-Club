@@ -388,6 +388,35 @@
     </div>
   </div>
 
+  <!-- PRE-PUBLISH WARNING & CONFIRMATION MODAL -->
+  <div class="ed-modal-backdrop" id="publishConfirmModal" role="dialog" aria-modal="true" aria-labelledby="publishConfirmTitle">
+    <div class="ed-modal-box">
+      <div class="ed-modal-head">
+        <span id="publishConfirmTitle"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> Confirm Publish to HER Club</span>
+        <button type="button" class="ve-mini-btn" id="publishModalClose" aria-label="Close publish confirmation">&times;</button>
+      </div>
+
+      <div id="publishConfirmSummary" style="font-family:var(--mono);font-size:0.8rem;line-height:1.6;margin-bottom:0.9rem;"></div>
+
+      <div class="md-callout callout-warning" style="margin:0 0 1rem;">
+        <div class="md-callout-header">
+          <i class="bi bi-shield-exclamation" aria-hidden="true"></i>
+          <span>Before You Publish</span>
+        </div>
+        <div class="md-callout-body">
+          <p style="margin:0;font-size:0.78rem;">This will publish your article live to the HER Club portal. Please double-check your title, cover image, tags, and formatting before continuing.</p>
+        </div>
+      </div>
+
+      <div class="ed-modal-foot">
+        <button type="button" class="ed-action-btn" id="publishModalCancel">Cancel</button>
+        <button type="button" class="ed-action-btn primary" id="btnConfirmPublish">
+          <i class="bi bi-cloud-upload" aria-hidden="true"></i> Confirm &amp; Publish
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST NOTIFICATION -->
   <div class="ed-toast" id="editorToast" role="status" aria-live="polite"></div>
 

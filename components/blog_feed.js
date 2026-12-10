@@ -243,7 +243,7 @@
 
       const cover = document.createElement('div');
       cover.className = 'blog-cover';
-      const rawImg = item.image || (Array.isArray(item.images) && item.images[0]) || '';
+      const rawImg = item.image || (Array.isArray(item.images) && item.images[0]) || item.coverUrl || item.cover || '';
       const safeImg = this._sanitizeImageUrl(rawImg);
       if (safeImg) {
         const img = document.createElement('img');

@@ -75,6 +75,7 @@ export default class BlogView {
     this._unmountStyles = null;
     this._blogFeed = null;
     this._currentBlog = null;
+    this._currentAuthorMeta = null;
     this._destroyed = false;
   }
 
@@ -307,6 +308,7 @@ export default class BlogView {
         if (targetId) {
           const detail = await window.HERApi.getBlog(targetId, this._abortController?.signal);
           if (this._destroyed) return;
+          this._currentAuthorMeta = detail.author || null;
           const others = items.filter(i => Number(i.id) !== Number(detail.id)).slice(0, 3);
           await this._renderPayload({
             title: detail.title,
@@ -332,6 +334,7 @@ export default class BlogView {
             })),
             content: detail.article || ''
           });
+          this._syncAuthorActions();
           return;
         }
       } catch (err) {
@@ -411,7 +414,71 @@ export default class BlogView {
       }
     }, { signal });
 
+    window.addEventListener('herclub:auth-changed', () => {
+      if (!this._destroyed) this._syncAuthorActions();
+    }, { signal });
+
+    this.$('#btnEditOwnBlog')?.addEventListener('click', () => {
+      if (!this._currentBlog) return;
+      try {
+        sessionStorage.setItem('herclub_edit_blog_draft', JSON.stringify({
+          id: this._currentBlog.slug,
+          title: this._currentBlog.title,
+          author: this._currentBlog.author,
+          authorUrl: this._currentBlog.authorUrl,
+          date: this._currentBlog.date,
+          domainToken: this._currentBlog.domainToken,
+          tags: this._currentBlog.tags,
+          coverUrl: this._currentBlog.coverUrl,
+          content: this._currentBlog.content
+        }));
+      } catch (_) {}
+      this.router?.navigate('/blog-editor', true);
+    }, { signal });
+
+    this.$('#btnDeleteOwnBlog')?.addEventListener('click', async () => {
+      if (!this._currentBlog || !this._currentBlog.slug) return;
+      if (!window.confirm(`Delete "${this._currentBlog.title}"? This action cannot be undone.`)) return;
+      if (!window.HERApi || !window.HERApi.isConfigured()) {
+        this._showError('Backend API is not configured.');
+        return;
+      }
+      const delBtn = this.$('#btnDeleteOwnBlog');
+      if (delBtn) delBtn.disabled = true;
+      try {
+        await window.HERApi.deleteBlog(this._currentBlog.slug, signal);
+        if (this._destroyed) return;
+        this.router?.navigate('/profile', true);
+      } catch (err) {
+        if (!this._destroyed && err?.name !== 'AbortError') {
+          if (err && (err.status === 404 || err.status === 405)) {
+            this._showError('Backend does not support deleting published blogs yet (DELETE /api/blogs/{id} missing on server).');
+          } else {
+            this._showError((err && err.message) || 'Could not delete article.');
+          }
+        }
+      } finally {
+        if (delBtn) delBtn.disabled = false;
+      }
+    }, { signal });
+
     await this._loadBlogContent();
+    this._syncAuthorActions();
+  }
+
+  _syncAuthorActions() {
+    const bar = this.$('#blogAuthorActions');
+    if (!bar) return;
+    const authUser = window.HerAuth && window.HerAuth.getUser ? window.HerAuth.getUser() : null;
+    const meta = this._currentAuthorMeta;
+    const isOwner = Boolean(
+      authUser &&
+      meta &&
+      ((authUser.id && meta.id && String(authUser.id) === String(meta.id)) ||
+       (authUser.student_id && meta.student_id &&
+        String(authUser.student_id).toUpperCase() === String(meta.student_id).toUpperCase()))
+    );
+    bar.style.display = isOwner ? 'inline-flex' : 'none';
   }
 
   destroy() {
