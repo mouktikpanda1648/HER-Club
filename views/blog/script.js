@@ -248,84 +248,60 @@ export default class BlogView {
         recentList.appendChild(empty);
       } else {
         cards.forEach(item => {
-          const card = document.createElement('article');
-          card.className = 'blog-card-item';
+          const cleanCardUrl = this._cleanInternalRoute(item.url);
+          const safeCardUrl = R ? R.sanitizeUrl(cleanCardUrl, { allowDataImage: false }) : cleanCardUrl;
+          const isExtCard = /^https?:\/\//i.test(safeCardUrl);
 
-          const coverWrap = document.createElement('div');
-          coverWrap.className = 'blog-card-cover';
+          const a = document.createElement('a');
+          a.className = 'blog-entry';
+          if (safeCardUrl && safeCardUrl !== '#') {
+            a.href = isExtCard ? safeCardUrl : (this.router ? this.router.buildFullPath(safeCardUrl) : safeCardUrl);
+            if (!isExtCard) {
+              a.setAttribute('data-route', safeCardUrl.startsWith('/') ? safeCardUrl : `/${safeCardUrl}`);
+            }
+          } else {
+            a.href = '#';
+          }
+
+          const cover = document.createElement('div');
+          cover.className = 'blog-cover';
           const rawCardImg = item.image || (Array.isArray(item.images) && item.images[0]) || '';
           const normCardImg = this._normalizeAsset(rawCardImg);
           const safeCardImg = R ? R.sanitizeUrl(normCardImg, { allowDataImage: true }) : normCardImg;
           if (safeCardImg) {
             const img = document.createElement('img');
             img.src = safeCardImg;
-            img.alt = item.title || 'Article cover';
+            img.alt = item.title || 'Blog cover';
             img.loading = 'lazy';
             img.addEventListener('error', () => {
               img.replaceWith(Object.assign(document.createElement('i'), {
-                className: 'bi bi-journal-code blog-card-cover-icon',
+                className: 'bi bi-journal-code blog-cover-icon',
                 'aria-hidden': 'true'
               }));
             });
-            coverWrap.appendChild(img);
+            cover.appendChild(img);
           } else {
             const ic = document.createElement('i');
-            ic.className = 'bi bi-journal-code blog-card-cover-icon';
+            ic.className = 'bi bi-journal-code blog-cover-icon';
             ic.setAttribute('aria-hidden', 'true');
-            coverWrap.appendChild(ic);
+            cover.appendChild(ic);
           }
-          card.appendChild(coverWrap);
+
+          const body = document.createElement('div');
+          body.className = 'blog-entry-body';
 
           const h3 = document.createElement('h3');
-          h3.className = 'blog-card-title';
-          const cleanCardUrl = this._cleanInternalRoute(item.url);
-          const safeCardUrl = R ? R.sanitizeUrl(cleanCardUrl, { allowDataImage: false }) : cleanCardUrl;
-          if (safeCardUrl && safeCardUrl !== '#') {
-            const link = document.createElement('a');
-            const isExtCard = /^https?:\/\//i.test(safeCardUrl);
-            link.href = isExtCard ? safeCardUrl : (this.router ? this.router.buildFullPath(safeCardUrl) : safeCardUrl);
-            if (!isExtCard) {
-              link.setAttribute('data-route', safeCardUrl.startsWith('/') ? safeCardUrl : `/${safeCardUrl}`);
-            }
-            link.style.color = 'inherit';
-            link.style.textDecoration = 'none';
-            link.textContent = item.title || 'Untitled';
-            h3.appendChild(link);
-          } else {
-            h3.textContent = item.title || 'Untitled';
-          }
-          card.appendChild(h3);
+          h3.className = 'blog-entry-title';
+          h3.textContent = item.title || 'Untitled Article';
 
           const meta = document.createElement('div');
-          meta.className = 'blog-card-meta';
-          const cleanAUrl = this._cleanInternalRoute(item.authorUrl);
-          const safeAUrl = R ? R.sanitizeUrl(cleanAUrl, { allowDataImage: false }) : cleanAUrl;
-          if (safeAUrl) {
-            const aLink = document.createElement('a');
-            const isExtA = /^https?:\/\//i.test(safeAUrl);
-            aLink.href = isExtA ? safeAUrl : (this.router ? this.router.buildFullPath(safeAUrl) : safeAUrl);
-            if (!isExtA) {
-              aLink.setAttribute('data-route', safeAUrl.startsWith('/') ? safeAUrl : `/${safeAUrl}`);
-            }
-            aLink.className = 'card-author-link';
-            const sp = document.createElement('span');
-            sp.textContent = item.author || 'Author';
-            const ic = document.createElement('i');
-            ic.className = 'bi bi-arrow-up-right';
-            ic.setAttribute('aria-hidden', 'true');
-            aLink.appendChild(sp);
-            aLink.appendChild(ic);
-            meta.appendChild(aLink);
-          } else {
-            const sp = document.createElement('span');
-            sp.textContent = item.author || 'Author';
-            meta.appendChild(sp);
-          }
-
-          const dSp = document.createElement('span');
-          dSp.textContent = item.date || '';
-          meta.appendChild(dSp);
-          card.appendChild(meta);
+          meta.className = 'blog-entry-meta';
+          const authorSpan = document.createElement('span');
+          authorSpan.textContent = item.author || 'HER Club';
+          const dateSpan = document.createElement('span');
+          dateSpan.textContent = item.date || '';
+          meta.appendChild(authorSpan);
+          meta.appendChild(dateSpan);
 
           const tagWrap = document.createElement('div');
           tagWrap.className = 'pill-tags';
@@ -334,8 +310,14 @@ export default class BlogView {
             sp.textContent = t;
             tagWrap.appendChild(sp);
           });
-          card.appendChild(tagWrap);
-          recentList.appendChild(card);
+
+          body.appendChild(h3);
+          body.appendChild(meta);
+          if (tagWrap.childElementCount > 0) body.appendChild(tagWrap);
+
+          a.appendChild(cover);
+          a.appendChild(body);
+          recentList.appendChild(a);
         });
       }
     }
@@ -450,7 +432,11 @@ export default class BlogView {
     this._abortController = new AbortController();
     const { signal } = this._abortController;
 
-    this._unmountStyles = await mountViewStyles(this.basePath, 'styles/blog.css', 'blog');
+    this._unmountStyles = await mountViewStyles(
+      this.basePath,
+      ['styles/blog.css', 'components/blog_feed.css'],
+      'blog'
+    );
     if (this._destroyed) return;
 
     const jsonInput = this.$('#blogJsonFileInput');
