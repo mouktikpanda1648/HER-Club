@@ -7,6 +7,8 @@
   'use strict';
 
   const AUTH_KEY = 'herclub_user';
+  const TOKEN_KEY = 'herclub_token';
+  const TOKEN_EXP_KEY = 'herclub_token_exp';
   const LEGACY_AUTH_KEY = 'her-auth-user';
   const PROFILE_KEY = 'her-student-profile-auth';
 
@@ -42,6 +44,40 @@
   const HerAuth = {
     STORAGE_KEY: AUTH_KEY,
 
+    getToken() {
+      try {
+        if (!global.localStorage) return null;
+        const tok = global.localStorage.getItem(TOKEN_KEY);
+        if (!tok) return null;
+        const expRaw = global.localStorage.getItem(TOKEN_EXP_KEY);
+        if (expRaw && Date.now() >= Number(expRaw)) {
+          this.logout();
+          return null;
+        }
+        return tok;
+      } catch (_) {
+        return null;
+      }
+    },
+
+    setToken(token, expiresInSeconds) {
+      try {
+        if (!global.localStorage) return false;
+        if (!token) {
+          global.localStorage.removeItem(TOKEN_KEY);
+          global.localStorage.removeItem(TOKEN_EXP_KEY);
+        } else {
+          global.localStorage.setItem(TOKEN_KEY, String(token));
+          if (typeof expiresInSeconds === 'number' && expiresInSeconds > 0) {
+            global.localStorage.setItem(TOKEN_EXP_KEY, String(Date.now() + expiresInSeconds * 1000));
+          }
+        }
+        return true;
+      } catch (_) {
+        return false;
+      }
+    },
+
     getUser() {
       let user = safeGet(AUTH_KEY);
       if (!user) {
@@ -57,6 +93,10 @@
 
     isLoggedIn() {
       return Boolean(this.getUser());
+    },
+
+    hasBackendSession() {
+      return Boolean(this.getUser() && this.getToken());
     },
 
     login(userData) {
@@ -89,8 +129,8 @@
         bio,
         desc: bio,
         avatar: String(userData.avatar || '').trim(),
-        provider: 'google-dummy',
-        loggedInAt: new Date().toISOString()
+        provider: userData.provider || (this.getToken() ? 'google-backend' : 'google-dummy'),
+        loggedInAt: userData.loggedInAt || new Date().toISOString()
       };
       safeSet(AUTH_KEY, normalized);
       safeSet(LEGACY_AUTH_KEY, normalized);
@@ -99,7 +139,39 @@
       return normalized;
     },
 
+    async loginWithGoogleToken(idToken) {
+      if (!global.HERApi || !global.HERApi.isConfigured()) {
+        throw new Error('Backend URL is not configured in js/api-config.js');
+      }
+      const res = await global.HERApi.loginWithGoogleToken(idToken);
+      if (res && res.access_token) {
+        this.setToken(res.access_token, res.expires_in);
+      }
+      return this.login({
+        ...(res && res.user ? res.user : {}),
+        provider: 'google-backend'
+      });
+    },
+
+    async refreshMe() {
+      const token = this.getToken();
+      if (!token || !global.HERApi || !global.HERApi.isConfigured()) return this.getUser();
+      try {
+        const profile = await global.HERApi.getMe();
+        if (profile && profile.email) {
+          return this.login({ ...profile, provider: 'google-backend' });
+        }
+      } catch (err) {
+        if (err && err.status === 401) {
+          this.logout();
+          return null;
+        }
+      }
+      return this.getUser();
+    },
+
     logout() {
+      this.setToken(null);
       safeSet(AUTH_KEY, null);
       safeSet(LEGACY_AUTH_KEY, null);
       emitAuthChanged(null);

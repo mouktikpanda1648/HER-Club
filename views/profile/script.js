@@ -154,7 +154,10 @@ export default class ProfileView {
     }
 
     const articlesEl = this.$('#viewArticles');
-    const authorId = p.studentId || p.student_id || p.id;
+    const isBackendFeed = Boolean(window.HERApi && window.HERApi.isConfigured());
+    const authorId = isBackendFeed
+      ? (p.id || p.student_id)
+      : (p.studentId || p.student_id || p.id);
     if (articlesEl && authorId && window.BlogFeed) {
       if (!this._blogFeed) {
         this._blogFeed = new window.BlogFeed(articlesEl, {
@@ -305,7 +308,18 @@ export default class ProfileView {
       return;
     }
 
-    // Own profile: load baseline sample JSON then overlay authenticated session fields
+    // Own profile: fetch live profile from GET /api/auth/me when backend + token exist
+    let liveUser = authUser;
+    if (window.HERApi && window.HERApi.isConfigured() && window.HerAuth && window.HerAuth.getToken()) {
+      liveUser = await window.HerAuth.refreshMe();
+      if (this._destroyed) return;
+      if (!liveUser) {
+        this.router?.navigate('/', false);
+        return;
+      }
+    }
+
+    // Load baseline sample JSON then overlay authenticated session / backend fields
     try {
       const response = await fetch(`${this.basePath}data/profile_samp.json`, { cache: 'no-cache' });
       if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -316,20 +330,20 @@ export default class ProfileView {
 
     if (this._destroyed) return;
 
-    if (authUser && authUser.email) {
-      if (authUser.id) this._profileState.id = authUser.id;
-      if (authUser.name) this._profileState.name = authUser.name;
-      if (authUser.email) this._profileState.email = authUser.email;
-      if (authUser.student_id) this._profileState.student_id = authUser.student_id;
-      if (authUser.desc || authUser.bio) this._profileState.desc = authUser.desc || authUser.bio;
-      if (Array.isArray(authUser.verticals) && authUser.verticals.length) {
-        this._profileState.verticals = authUser.verticals;
+    if (liveUser && liveUser.email) {
+      if (liveUser.id) this._profileState.id = liveUser.id;
+      if (liveUser.name) this._profileState.name = liveUser.name;
+      if (liveUser.email) this._profileState.email = liveUser.email;
+      if (liveUser.student_id) this._profileState.student_id = liveUser.student_id;
+      if (liveUser.desc || liveUser.bio) this._profileState.desc = liveUser.desc || liveUser.bio;
+      if (Array.isArray(liveUser.verticals) && liveUser.verticals.length) {
+        this._profileState.verticals = liveUser.verticals;
       }
-      if (Array.isArray(authUser.tags)) {
-        this._profileState.tags = authUser.tags;
+      if (Array.isArray(liveUser.tags)) {
+        this._profileState.tags = liveUser.tags;
       }
-      if (Array.isArray(authUser.profile_link)) {
-        this._profileState.profile_link = authUser.profile_link;
+      if (Array.isArray(liveUser.profile_link)) {
+        this._profileState.profile_link = liveUser.profile_link;
       }
     }
 

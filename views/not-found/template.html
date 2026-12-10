@@ -1,36 +1,95 @@
-<!-- View HTML Fragment: views/not-found/template.html -->
-<section class="container-xxl py-5" aria-label="404 Page Not Found" style="min-height:calc(100vh - 140px);display:grid;place-items:center;">
-  <div style="width:100%;max-width:680px;border:2px solid var(--line);border-top:6px solid transparent;border-image:var(--g-r) 1;background:var(--surface);padding:clamp(1.5rem,4vw,2.75rem);position:relative;overflow:hidden;">
-    <div style="font-family:var(--mono);font-size:0.74rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);display:inline-flex;align-items:center;gap:0.45rem;margin-bottom:0.85rem;">
-      <i class="bi bi-exclamation-diamond" aria-hidden="true"></i>
-      <span>ERR_ROUTE_NOT_FOUND &middot; HTTP 404</span>
+<!-- View HTML Fragment: views/not-found/template.html (Matches error404.html) -->
+<div class="hero-glow-404" aria-hidden="true"></div>
+
+<section class="fullpage-404" id="heroStage" aria-labelledby="err-title">
+  <!-- LEFT SIDE: 404 Error & Return Controls -->
+  <div class="left-col">
+    <div class="error-badge">
+      <span class="error-dot"></span>
+      ERROR 404 &middot; PAGE NOT FOUND
     </div>
 
-    <div style="font-family:var(--mono);font-size:clamp(3.2rem,9vw,5.2rem);font-weight:700;line-height:0.95;letter-spacing:-0.04em;background:var(--g-r);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:0.65rem;">
-      404
-    </div>
-
-    <h1 style="font-family:var(--mono);font-size:clamp(1.25rem,3vw,1.65rem);font-weight:700;margin:0 0 0.75rem;color:var(--ink);">
-      Page Not Found
-    </h1>
-
-    <p style="font-family:var(--mono);font-size:0.88rem;line-height:1.65;color:var(--muted);margin:0 0 1.6rem;">
-      The path <code id="notFoundPath" style="padding:0.12rem 0.42rem;border:1px solid var(--line);background:var(--tint);color:var(--ink);">/</code> does not exist in the HER Club workspace or may have moved.
+    <h1 class="code-404" id="err-title">4<span class="zero-grad">0</span>4</h1>
+    <h2 class="error-title">The requested page does not exist</h2>
+    <p class="error-desc">
+      This route could not be found on the HER Club portal. Return home or jump directly to any domain or channel.
     </p>
 
-    <div style="display:flex;flex-wrap:wrap;gap:0.65rem;align-items:center;">
-      <a href="/" data-route="/" class="btn-grad g-h">
-        <i class="bi bi-house-door me-1" aria-hidden="true"></i> Back to Home
-      </a>
-      <a href="/quantum" data-route="/quantum" class="btn-line" style="text-decoration:none;">
-        <i class="bi bi-cpu me-1" aria-hidden="true"></i> Research Verticals
-      </a>
-      <a href="/blog" data-route="/blog" class="btn-line" style="text-decoration:none;">
-        <i class="bi bi-journal-text me-1" aria-hidden="true"></i> Research Blog
-      </a>
-      <a href="/matchmaking" data-route="/matchmaking" id="notFoundMatchLink" class="btn-line" style="text-decoration:none;display:none;">
-        <i class="bi bi-intersect me-1" aria-hidden="true"></i> Matchmaking
-      </a>
+    <div class="broken-uri">
+      <strong>PATH:</strong> <span id="missing-path">/unknown</span>
+    </div>
+
+    <div class="cta-group">
+      <a href="/" data-route="/" class="btn-404-solid">&larr; Return Home</a>
+      <button type="button" class="btn-404-line" id="btn-back">Go Back</button>
     </div>
   </div>
+
+  <!-- RIGHT SIDE: HER IIIT BBSR Graphic + Portal Links Directly Underneath -->
+  <aside class="right-col">
+    <div class="her-404" aria-hidden="true">
+      <figure class="letter l-h">
+        <svg viewBox="0 0 220 280" role="img">
+          <defs>
+            <linearGradient id="gH404" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#E8C073" />
+              <stop offset="38%" stop-color="#3E9AB5" />
+              <stop offset="72%" stop-color="#134E78" />
+              <stop offset="100%" stop-color="#08152B" />
+            </linearGradient>
+          </defs>
+          <path fill="url(#gH404)" d="M12 10 H72 V112 H148 V10 H208 V270 H148 V166 H72 V270 H12 Z" />
+        </svg>
+      </figure>
+
+      <div class="stack"><span>I</span><span>I</span><span>I</span><span>T</span></div>
+
+      <figure class="letter l-e">
+        <svg viewBox="0 0 210 280" role="img">
+          <defs>
+            <linearGradient id="gE404" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#F6A494" />
+              <stop offset="45%" stop-color="#BA2538" />
+              <stop offset="76%" stop-color="#791322" />
+              <stop offset="100%" stop-color="#111622" />
+            </linearGradient>
+          </defs>
+          <path fill="url(#gE404)" d="M14 10 H196 V64 H74 V112 H178 V164 H74 V216 H196 V270 H14 Z" />
+        </svg>
+      </figure>
+
+      <div class="stack"><span>B</span><span>B</span><span>S</span><span>R</span></div>
+
+      <figure class="letter l-r">
+        <svg viewBox="0 0 225 280" role="img">
+          <defs>
+            <linearGradient id="gR404" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#F9B2CC" />
+              <stop offset="42%" stop-color="#D9468F" />
+              <stop offset="76%" stop-color="#6C2891" />
+              <stop offset="100%" stop-color="#0D1128" />
+            </linearGradient>
+          </defs>
+          <path fill="url(#gR404)" fill-rule="evenodd" d="M14 10 H134 C178 10 206 38 206 84 C206 118 188 142 158 152 L212 270 H146 L100 162 H74 V270 H14 Z M74 62 V114 H124 C140 114 148 104 148 88 C148 72 140 62 124 62 Z" />
+        </svg>
+      </figure>
+    </div>
+
+    <div class="portal-section">
+      <span class="routes-label">Navigate to Portal Pages</span>
+      <nav class="portal-grid" aria-label="All portal destinations">
+        <a class="portal-link ch-r" href="/ai-vision" data-route="/ai-vision"><span>AI &amp; Vision</span><span class="arrow">&nearr;</span></a>
+        <a class="portal-link ch-r" href="/quantum" data-route="/quantum"><span>Quantum</span><span class="arrow">&nearr;</span></a>
+        <a class="portal-link ch-r" href="/robotics" data-route="/robotics"><span>Robotics</span><span class="arrow">&nearr;</span></a>
+        <a class="portal-link ch-r" href="/nanoelectronics-vlsi" data-route="/nanoelectronics-vlsi"><span>VLSI &amp; Nano</span><span class="arrow">&nearr;</span></a>
+        <a class="portal-link ch-r" href="/hardware-security" data-route="/hardware-security"><span>HW Security</span><span class="arrow">&nearr;</span></a>
+        <a class="portal-link ch-r" href="/spintronics" data-route="/spintronics"><span>Spintronics</span><span class="arrow">&nearr;</span></a>
+        <a class="portal-link ch-r" href="/remote-sensing" data-route="/remote-sensing"><span>Remote Sensing</span><span class="arrow">&nearr;</span></a>
+        <a class="portal-link ch-h" href="/higher-studies" data-route="/higher-studies"><span>Higher Studies</span><span class="arrow">&nearr;</span></a>
+        <a class="portal-link ch-e" href="/entrepreneurship" data-route="/entrepreneurship"><span>Entrepreneurship</span><span class="arrow">&nearr;</span></a>
+        <a class="portal-link ch-r" href="/research-and-dev" data-route="/research-and-dev"><span>Research &amp; Dev</span><span class="arrow">&nearr;</span></a>
+        <a class="portal-link ch-b" href="/blog" data-route="/blog"><span>Blogs</span><span class="arrow">&nearr;</span></a>
+      </nav>
+    </div>
+  </aside>
 </section>

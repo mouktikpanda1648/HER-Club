@@ -25,6 +25,7 @@ export default class LoginView {
     this._unmountStyles = null;
     this._timers = [];
     this._googleLinked = false;
+    this._needsOnboarding = false;
     this._draftLinks = [];
     this._knownProfiles = null;
     this._destroyed = false;
@@ -70,7 +71,7 @@ export default class LoginView {
     `).join('');
   }
 
-  async _applyGoogleAccount(email, displayName) {
+  async _applyGoogleAccount(email, displayName, backendUser = null) {
     const inputName = this.$('#inputName');
     const inputStudentId = this.$('#inputStudentId');
     const studentIdHint = this.$('#studentIdHint');
@@ -106,7 +107,7 @@ export default class LoginView {
 
     const profiles = await this._loadKnownProfiles();
     if (this._destroyed) return;
-    const matched = profiles.find(p =>
+    const matched = backendUser || profiles.find(p =>
       String(p.email || '').toLowerCase() === cleanEmail ||
       (derivedRoll && String(p.student_id || '').toUpperCase() === derivedRoll)
     );
@@ -115,14 +116,14 @@ export default class LoginView {
       if (inputVerticals && Array.isArray(matched.verticals)) {
         inputVerticals.value = matched.verticals.join(', ');
       }
-      if (inputDesc && matched.desc) {
-        inputDesc.value = matched.desc;
+      if (inputDesc && (matched.desc || matched.description)) {
+        inputDesc.value = matched.desc || matched.description;
       }
       if (inputTags && Array.isArray(matched.tags)) {
         inputTags.value = matched.tags.join(', ');
       }
       this._draftLinks = Array.isArray(matched.profile_link)
-        ? matched.profile_link.map(l => ({ name: String(l.name || ''), link: String(l.link || '') }))
+        ? matched.profile_link.map(l => ({ name: String(l.name || l.label || ''), link: String(l.link || l.url || '') })).filter(l => l.name && l.link)
         : [];
     } else {
       this._draftLinks = [];
@@ -140,19 +141,25 @@ export default class LoginView {
     const sessionCard = this.$('#activeSessionCard');
     const sessionMeta = this.$('#sessionMeta');
 
-    if (user) {
+    if (user && !this._needsOnboarding) {
       if (heading) heading.textContent = 'Signed In';
       if (sub) sub.textContent = 'Your session is active. All member portals are unlocked in the navbar.';
       stepGoogle?.classList.add('is-hidden');
       form?.classList.add('is-hidden');
       sessionCard?.classList.add('is-visible');
       if (sessionMeta) {
+        const hasJwt = Boolean(window.HerAuth && window.HerAuth.hasBackendSession && window.HerAuth.hasBackendSession());
+        const sessionLabel = hasJwt
+          ? '<span style="color:#10b981;font-weight:700;">Backend JWT Active</span>'
+          : '<span style="color:#d97706;font-weight:700;">Offline Demo Session (No Backend JWT)</span>';
         sessionMeta.innerHTML =
           `<div><strong>Name:</strong> ${escapeHtml(user.name)}</div>` +
           `<div><strong>Student ID:</strong> ${escapeHtml(user.student_id)}</div>` +
           `<div><strong>Email:</strong> ${escapeHtml(user.email)}</div>` +
+          `<div><strong>Auth:</strong> ${sessionLabel}</div>` +
           `<div><strong>Verticals:</strong> ${escapeHtml((user.verticals || []).join(', ') || 'HER Club Member')}</div>`;
       }
+      this._refreshBackendSyncStatus();
     } else if (this._googleLinked) {
       if (heading) heading.textContent = 'Create Student Profile';
       if (sub) sub.textContent = 'Step 2: Complete your HER Club profile details. Fields extracted from your Google mail are locked.';
@@ -166,6 +173,130 @@ export default class LoginView {
       stepGoogle?.classList.remove('is-hidden');
       form?.classList.add('is-hidden');
       sessionCard?.classList.remove('is-visible');
+    }
+  }
+
+  async _refreshBackendSyncStatus() {
+    const box = this.$('#backendSyncBox');
+    const statusEl = this.$('#backendSyncStatus');
+    const seedBtn = this.$('#btnSeedVerticals');
+    if (!box || !statusEl) return;
+
+    const hasBackend = Boolean(window.HERApi && window.HERApi.isConfigured());
+    if (!hasBackend) {
+      box.style.display = 'none';
+      return;
+    }
+
+    box.style.display = 'flex';
+    const hasJwt = Boolean(window.HerAuth && window.HerAuth.hasBackendSession && window.HerAuth.hasBackendSession());
+    statusEl.textContent = 'Checking backend database...';
+
+    try {
+      const [verticals, blogsRes] = await Promise.all([
+        window.HERApi.listVerticals(true, this._abortController?.signal),
+        window.HERApi.listBlogs({ limit: 1 }, this._abortController?.signal)
+      ]);
+      if (this._destroyed) return;
+      const vCount = Array.isArray(verticals) ? verticals.length : 0;
+      const bCount = typeof blogsRes?.total === 'number' ? blogsRes.total : (blogsRes?.items?.length || 0);
+      statusEl.textContent = `Connected: ${vCount} vertical(s) · ${bCount} blog(s) in backend DB.` +
+        (hasJwt ? '' : ' Sign in with Google to obtain a JWT before pushing data.');
+      if (seedBtn) {
+        seedBtn.style.display = hasJwt && vCount < 7 ? 'inline-flex' : 'none';
+      }
+    } catch (err) {
+      if (this._destroyed || err?.name === 'AbortError') return;
+      statusEl.textContent = `Backend check failed: ${err.message}`;
+      if (seedBtn) seedBtn.style.display = 'none';
+    }
+  }
+
+  async _seedDefaultVerticals() {
+    const statusEl = this.$('#backendSyncStatus');
+    const seedBtn = this.$('#btnSeedVerticals');
+    if (!window.HERApi?.isConfigured() || !window.HerAuth?.hasBackendSession?.()) return;
+
+    const domains = window.HER_DOMAINS ? Object.values(window.HER_DOMAINS) : [];
+    const tagMap = {
+      quantum: ['Quantum Cryptography', 'IBM Qiskit', 'PQC', 'Quantum Simulation'],
+      ai_vision: ['Computer Vision', 'Deep Learning', 'Image Fusion'],
+      remote_sensing: ['Remote Sensing', 'Satellite Data', 'Disaster'],
+      hardware_security: ['Hardware Security', 'PUFs', 'Side-channel', 'TRNG', 'Hardware Trojans'],
+      nanoelectronics_vlsi: ['VLSI', 'Chip Design', 'AI Hardware', '2D Materials'],
+      spintronics: ['Spintronics', 'MRAM', 'Quantum Materials', 'Spin Logic'],
+      robotics: ['Robotics', 'ROS2', 'SLAM', 'Autonomous Systems', 'Aerial']
+    };
+
+    if (seedBtn) seedBtn.disabled = true;
+    let createdCount = 0;
+    let skippedCount = 0;
+
+    for (const d of domains) {
+      if (this._destroyed) return;
+      const payload = {
+        name: String(d.heading || d.shortLabel || d.slug).replace(/&amp;/g, '&'),
+        gradient: String(d.gradient || 'var(--g-h)'),
+        icon_name: String(d.icon || 'bi-cpu'),
+        lead: String(d.kicker || 'HER Club Coordinator').replace(/^Lead:\s*/i, ''),
+        lead_profile: null,
+        description: String(d.overview || 'HER Club research vertical.'),
+        tags: tagMap[d.slug] || [d.shortLabel || d.slug]
+      };
+      try {
+        await window.HERApi.createVertical(payload, this._abortController?.signal);
+        createdCount++;
+      } catch (err) {
+        if (err && err.status === 409) {
+          skippedCount++;
+        } else {
+          if (statusEl) statusEl.textContent = `Error seeding "${payload.name}": ${err.message}`;
+          if (seedBtn) seedBtn.disabled = false;
+          return;
+        }
+      }
+    }
+
+    if (seedBtn) seedBtn.disabled = false;
+    if (statusEl) statusEl.textContent = `Seeded ${createdCount} vertical(s) (${skippedCount} already existed).`;
+    await this._refreshBackendSyncStatus();
+  }
+
+  async _waitForGoogleIdentity(timeoutMs = 4000) {
+    const start = Date.now();
+    while (!this._destroyed && Date.now() - start < timeoutMs) {
+      if (window.google?.accounts?.id) return true;
+      await new Promise(r => setTimeout(r, 120));
+    }
+    return Boolean(window.google?.accounts?.id);
+  }
+
+  async _handleGoogleCredential(idToken) {
+    const googleAuthErr = this.$('#googleAuthError');
+    const googleBadgeText = this.$('#googleConnectedText');
+    googleAuthErr?.classList.remove('is-visible');
+    try {
+      const user = await window.HerAuth.loginWithGoogleToken(idToken);
+      if (this._destroyed) return;
+      const missingDetails = !user || !String(user.desc || user.description || '').trim() ||
+        !Array.isArray(user.verticals) || !user.verticals.length;
+      if (missingDetails) {
+        this._needsOnboarding = true;
+        this._googleLinked = true;
+        await this._applyGoogleAccount(user?.email || '', user?.name || '', user);
+        if (this._destroyed) return;
+        if (googleBadgeText && user?.email) {
+          googleBadgeText.textContent = `Connected as ${user.email}`;
+        }
+      } else {
+        this._needsOnboarding = false;
+      }
+      this._renderSessionState();
+    } catch (err) {
+      if (!this._destroyed && googleAuthErr) {
+        googleAuthErr.textContent = (err && err.message) || 'Backend authentication failed.';
+        googleAuthErr.classList.add('is-visible');
+      }
     }
   }
 
@@ -192,6 +323,63 @@ export default class LoginView {
 
     const openChooser = () => googleChooserBackdrop?.classList.add('open');
     const closeChooser = () => googleChooserBackdrop?.classList.remove('open');
+    const googleAuthErr = this.$('#googleAuthError');
+    const gisWrap = this.$('#gisButtonWrap');
+    const gisConfigHint = this.$('#gisConfigHint');
+    const tokenAuthDetails = this.$('#tokenAuthDetails');
+    const tokenInput = this.$('#googleTokenInput');
+    const verifyTokenBtn = this.$('#btnVerifyToken');
+    const googleBtnLabel = this.$('#googleSignInBtnLabel');
+
+    // Configure live Google Identity Services or Token / Offline Demo UI
+    const clientId = window.HERApi && window.HERApi.getGoogleClientId ? window.HERApi.getGoogleClientId() : '';
+    const hasBackend = Boolean(window.HERApi && window.HERApi.isConfigured());
+
+    if (hasBackend) {
+      if (tokenAuthDetails) tokenAuthDetails.style.display = 'none';
+      if (clientId) {
+        if (googleBtn) googleBtn.style.display = 'none';
+        const gisReady = await this._waitForGoogleIdentity(4500);
+        if (this._destroyed) return;
+        if (gisReady && gisWrap) {
+          window.google.accounts.id.initialize({
+            client_id: clientId,
+            hosted_domain: 'iiit-bh.ac.in',
+            auto_select: false,
+            callback: response => this._handleGoogleCredential(response.credential)
+          });
+          window.google.accounts.id.renderButton(gisWrap, {
+            theme: 'outline',
+            size: 'large',
+            width: 350,
+            text: 'signin_with'
+          });
+        } else if (gisConfigHint) {
+          gisConfigHint.style.display = 'block';
+          gisConfigHint.textContent = 'Google Sign-In failed to load. Please check your internet connection or disable ad-blockers for accounts.google.com.';
+        }
+      } else {
+        if (gisConfigHint) gisConfigHint.style.display = 'block';
+        if (googleBtnLabel) googleBtnLabel.textContent = 'Offline Demo Sign-In (No Backend JWT)';
+      }
+    }
+
+    verifyTokenBtn?.addEventListener('click', async () => {
+      const tok = String(tokenInput?.value || '').trim();
+      if (!tok) {
+        if (googleAuthErr) {
+          googleAuthErr.textContent = 'Paste a valid Google OAuth id_token first.';
+          googleAuthErr.classList.add('is-visible');
+        }
+        return;
+      }
+      verifyTokenBtn.disabled = true;
+      await this._handleGoogleCredential(tok);
+      verifyTokenBtn.disabled = false;
+    }, { signal });
+
+    this.$('#btnSeedVerticals')?.addEventListener('click', () => this._seedDefaultVerticals(), { signal });
+    this.$('#btnRefreshBackendStatus')?.addEventListener('click', () => this._refreshBackendSyncStatus(), { signal });
 
     googleBtn?.addEventListener('click', openChooser, { signal });
     closeGoogleChooserBtn?.addEventListener('click', closeChooser, { signal });
@@ -303,8 +491,10 @@ export default class LoginView {
         return;
       }
 
+      const existingUser = window.HerAuth && window.HerAuth.getUser ? window.HerAuth.getUser() : null;
       const payload = {
-        id: 'usr_' + studentId.toLowerCase(),
+        ...(existingUser && typeof existingUser === 'object' ? existingUser : {}),
+        id: (existingUser && existingUser.id) || ('usr_' + studentId.toLowerCase()),
         name,
         student_id: studentId,
         email,
@@ -315,6 +505,7 @@ export default class LoginView {
         profile_link: this._draftLinks.map(item => ({ name: item.name, link: item.link }))
       };
 
+      this._needsOnboarding = false;
       if (window.HerAuth && typeof window.HerAuth.login === 'function') {
         window.HerAuth.login(payload);
       }

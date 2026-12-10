@@ -31,6 +31,7 @@ const DEFAULT_BLOG_FALLBACK = {
       authorUrl: '/profile/B125042',
       date: '22 November 2026',
       url: '/blog/blog-pqc-lattice-02',
+      image: 'images/blogSamp.png',
       tags: ['Quantum Cryptography', 'PQC']
     },
     {
@@ -39,6 +40,7 @@ const DEFAULT_BLOG_FALLBACK = {
       authorUrl: '/profile/B126116',
       date: '14 November 2026',
       url: '/blog/blog-qrng-hadamard-03',
+      image: 'assets/images/domains/quantum_ban.png',
       tags: ['Quantum Cryptography', 'IBM Qiskit', 'PQC']
     },
     {
@@ -47,6 +49,7 @@ const DEFAULT_BLOG_FALLBACK = {
       authorUrl: '/profile/B126116',
       date: '25 November 2026',
       url: '/blog/blog-vision-fusion-04',
+      image: 'assets/images/domains/ai_vision_ban.png',
       tags: ['Image Fusion', 'Deep Learning']
     }
   ],
@@ -131,6 +134,7 @@ export default class BlogView {
           : '/profile/B126116',
         date: formatDate(o.created_at),
         url: `/blog/${encodeURIComponent(o.id)}`,
+        image: o.image || (Array.isArray(o.images) && o.images[0]) || 'images/blogSamp.png',
         tags: Array.isArray(o.tags) ? o.tags : []
       })),
       content: item.content || `# ${item.title}`
@@ -247,6 +251,31 @@ export default class BlogView {
           const card = document.createElement('article');
           card.className = 'blog-card-item';
 
+          const coverWrap = document.createElement('div');
+          coverWrap.className = 'blog-card-cover';
+          const rawCardImg = item.image || (Array.isArray(item.images) && item.images[0]) || '';
+          const normCardImg = this._normalizeAsset(rawCardImg);
+          const safeCardImg = R ? R.sanitizeUrl(normCardImg, { allowDataImage: true }) : normCardImg;
+          if (safeCardImg) {
+            const img = document.createElement('img');
+            img.src = safeCardImg;
+            img.alt = item.title || 'Article cover';
+            img.loading = 'lazy';
+            img.addEventListener('error', () => {
+              img.replaceWith(Object.assign(document.createElement('i'), {
+                className: 'bi bi-journal-code blog-card-cover-icon',
+                'aria-hidden': 'true'
+              }));
+            });
+            coverWrap.appendChild(img);
+          } else {
+            const ic = document.createElement('i');
+            ic.className = 'bi bi-journal-code blog-card-cover-icon';
+            ic.setAttribute('aria-hidden', 'true');
+            coverWrap.appendChild(ic);
+          }
+          card.appendChild(coverWrap);
+
           const h3 = document.createElement('h3');
           h3.className = 'blog-card-title';
           const cleanCardUrl = this._cleanInternalRoute(item.url);
@@ -336,6 +365,59 @@ export default class BlogView {
 
   async _loadBlogContent() {
     const slug = String(this.params?.slug || '').trim();
+    const hasBackend = Boolean(window.HERApi && window.HERApi.isConfigured());
+
+    if (hasBackend) {
+      try {
+        let targetId = /^\d+$/.test(slug) ? Number(slug) : null;
+        const listRes = await window.HERApi.listBlogs({ limit: 4 }, this._abortController?.signal);
+        const items = Array.isArray(listRes?.items) ? listRes.items : [];
+
+        if (!targetId && !slug && items.length) {
+          targetId = items[0].id;
+        }
+        if (!items.length && !targetId) {
+          console.warn('[HER Club] Backend /api/blogs returned 0 articles — loading dummy blog article.');
+        }
+
+        if (targetId) {
+          const detail = await window.HERApi.getBlog(targetId, this._abortController?.signal);
+          if (this._destroyed) return;
+          const others = items.filter(i => Number(i.id) !== Number(detail.id)).slice(0, 3);
+          await this._renderPayload({
+            title: detail.title,
+            author: (detail.author && (detail.author.name || detail.author.student_id)) || 'HER Club',
+            authorUrl: detail.author && detail.author.student_id
+              ? `/profile/${encodeURIComponent(detail.author.student_id)}`
+              : '',
+            date: formatDate(detail.created_at),
+            domainToken: 'var(--g-h)',
+            tags: (detail.tags || []).map(t => (typeof t === 'string' ? t : t.name)).filter(Boolean),
+            coverUrl: Array.isArray(detail.images) && detail.images[0] ? detail.images[0] : 'images/blogSamp.png',
+            slug: String(detail.id),
+            recentArticles: others.map(o => ({
+              title: o.title,
+              author: (o.author && (o.author.name || o.author.student_id)) || 'HER Club',
+              authorUrl: o.author && o.author.student_id
+                ? `/profile/${encodeURIComponent(o.author.student_id)}`
+                : '',
+              date: formatDate(o.created_at),
+              url: `/blog/${encodeURIComponent(o.id)}`,
+              image: o.image || (Array.isArray(o.images) && o.images[0]) || 'images/blogSamp.png',
+              tags: Array.isArray(o.tags) ? o.tags : []
+            })),
+            content: detail.article || ''
+          });
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        console.warn('[HER Club] Could not fetch blog from backend — falling back to dummy blog data.', err?.message || err);
+        if (/^\d+$/.test(slug)) {
+          this._showError(`Could not load blog #${slug} from backend (${err.message}).`);
+        }
+      }
+    }
 
     if (slug) {
       try {

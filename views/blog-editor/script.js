@@ -13,11 +13,22 @@ export default class BlogEditorView {
 
     this._unmountStyles = null;
     this._studioInstance = null;
+    this._abortController = null;
     this._destroyed = false;
+  }
+
+  _showToast(msg) {
+    const toast = this.container?.querySelector('#editorToast');
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2800);
   }
 
   async init() {
     this._destroyed = false;
+    this._abortController = new AbortController();
+    const { signal } = this._abortController;
 
     this._unmountStyles = await mountViewStyles(
       this.basePath,
@@ -50,10 +61,56 @@ export default class BlogEditorView {
         urlEl.dispatchEvent(new Event('input', { bubbles: true }));
       }
     }
+
+    // Wire Publish to POST /api/blogs
+    const publishBtn = this.container?.querySelector('#btnPublishBlog');
+    publishBtn?.addEventListener('click', async () => {
+      if (!window.HERApi || !window.HERApi.isConfigured()) {
+        this._showToast('Set API_BASE_URL in js/api-config.js to publish to backend.');
+        return;
+      }
+      if (!window.HerAuth || !window.HerAuth.hasBackendSession || !window.HerAuth.hasBackendSession()) {
+        this._showToast('Sign in with Google (/login) to obtain a backend JWT before publishing.');
+        return;
+      }
+      if (!window.HERBlogStudio || typeof window.HERBlogStudio.getPayload !== 'function') return;
+
+      const payload = window.HERBlogStudio.getPayload();
+      const title = String(payload.title || '').trim();
+      const article = String(payload.content || '').trim();
+      const tags = Array.isArray(payload.tags) ? payload.tags.filter(Boolean) : [];
+      const cover = String(payload.coverUrl || '').trim();
+      const images = /^https?:\/\//i.test(cover) ? [cover] : null;
+
+      if (title.length < 3 || article.length < 10 || !tags.length) {
+        this._showToast('Title (3+ chars), content (10+ chars), and at least 1 valid backend tag are required.');
+        return;
+      }
+
+      publishBtn.disabled = true;
+      try {
+        const created = await window.HERApi.createBlog({ title, article, images, tags }, signal);
+        if (this._destroyed) return;
+        this._showToast(`Published blog #${created.id}!`);
+        if (created && created.id && this.router) {
+          this.router.navigate(`/blog/${created.id}`, true);
+        }
+      } catch (err) {
+        if (!this._destroyed && err?.name !== 'AbortError') {
+          this._showToast((err && err.message) || 'Failed to publish blog.');
+        }
+      } finally {
+        publishBtn.disabled = false;
+      }
+    }, { signal });
   }
 
   destroy() {
     this._destroyed = true;
+    if (this._abortController) {
+      this._abortController.abort();
+      this._abortController = null;
+    }
     if (this._studioInstance && typeof this._studioInstance.destroy === 'function') {
       this._studioInstance.destroy();
       this._studioInstance = null;

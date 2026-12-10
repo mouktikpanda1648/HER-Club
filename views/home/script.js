@@ -192,32 +192,89 @@ export default class HomeView {
     const annToggle = this.$('#announcementToggle');
     const annDrawer = this.$('#announcementDrawer');
 
-    if (annTrack && annList) {
-      const tickerHTML = ANNOUNCEMENTS.map(a => {
-        const formattedDt = formatAnnouncementDateTime(a.datetime);
+    const escapeAnn = (s) => String(s ?? '').replace(/[&<>"']/g, c => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+
+    const renderAnnouncements = (items) => {
+      if (!annTrack || !annList || !Array.isArray(items) || !items.length) return;
+      const tickerHTML = items.map(a => {
+        const dtRaw = a.datetime || a.date || '';
+        const formattedDt = formatAnnouncementDateTime(dtRaw);
         return `
           <span class="ann-item">
-            <span class="ann-item-title">${a.title}</span>
+            <span class="ann-item-title">${escapeAnn(a.title)}</span>
             <span class="ann-item-sep" aria-hidden="true">&middot;</span>
-            <span class="ann-item-desc">${a.desc}</span>
-            <time class="ann-item-time" datetime="${a.datetime}"><i class="bi bi-clock" aria-hidden="true"></i> ${formattedDt}</time>
+            <span class="ann-item-desc">${escapeAnn(a.desc)}</span>
+            <time class="ann-item-time" datetime="${escapeAnn(dtRaw)}"><i class="bi bi-clock" aria-hidden="true"></i> ${escapeAnn(formattedDt)}</time>
           </span>`;
       }).join('');
       annTrack.innerHTML = tickerHTML + tickerHTML;
 
-      annList.innerHTML = ANNOUNCEMENTS.map(a => {
-        const formattedDt = formatAnnouncementDateTime(a.datetime);
+      annList.innerHTML = items.map(a => {
+        const dtRaw = a.datetime || a.date || '';
+        const formattedDt = formatAnnouncementDateTime(dtRaw);
         return `
           <li>
             <div class="announcement-list-top">
-              <h3 class="announcement-item-title">${a.title}</h3>
-              <time class="announcement-date" datetime="${a.datetime}">
-                <i class="bi bi-calendar3" aria-hidden="true"></i> ${formattedDt}
+              <h3 class="announcement-item-title">${escapeAnn(a.title)}</h3>
+              <time class="announcement-date" datetime="${escapeAnn(dtRaw)}">
+                <i class="bi bi-calendar3" aria-hidden="true"></i> ${escapeAnn(formattedDt)}
               </time>
             </div>
-            <p class="announcement-item-desc">${a.desc}</p>
+            <p class="announcement-item-desc">${escapeAnn(a.desc)}</p>
           </li>`;
       }).join('');
+    };
+
+    if (annTrack && annList) {
+      renderAnnouncements(ANNOUNCEMENTS);
+      if (window.HERApi?.isConfigured?.()) {
+        window.HERApi.listAnnouncements(signal)
+          .then(rows => {
+            if (Array.isArray(rows) && rows.length) {
+              renderAnnouncements(rows);
+            } else {
+              console.warn('[HER Club] Backend /api/announcement returned 0 items — loading dummy announcements.');
+            }
+          })
+          .catch(err => {
+            if (err && err.name === 'AbortError') return;
+            console.warn('[HER Club] Could not fetch /api/announcement from backend — loading dummy announcements.', err?.message || err);
+          });
+      }
+    }
+
+    if (window.HERApi?.isConfigured?.()) {
+      const slugHints = {
+        quantum: ['quantum'],
+        ai_vision: ['ai', 'vision'],
+        remote_sensing: ['remote', 'sensing', 'geoscience'],
+        hardware_security: ['hardware', 'security', 'cyber'],
+        nanoelectronics_vlsi: ['nano', 'vlsi'],
+        spintronics: ['spintronics'],
+        robotics: ['robotics', 'drones', 'autonomous']
+      };
+      window.HERApi.listVerticals(false, signal)
+        .then(rows => {
+          if (!Array.isArray(rows) || !rows.length) {
+            console.warn('[HER Club] Backend /api/verticals returned 0 items — loading dummy vertical data.');
+            return;
+          }
+          DOMAINS.forEach(d => {
+            const hints = slugHints[d.slug] || [d.slug.replace(/_/g, ' ')];
+            const matched = rows.find(v => hints.some(h => String(v.name || '').toLowerCase().includes(h)));
+            if (matched) {
+              if (matched.name) d.name = matched.name;
+              if (matched.description) d.desc = matched.description;
+              if (matched.gradient) d.grad = matched.gradient;
+            }
+          });
+        })
+        .catch(err => {
+          if (err && err.name === 'AbortError') return;
+          console.warn('[HER Club] Could not fetch /api/verticals from backend — loading dummy vertical data.', err?.message || err);
+        });
     }
 
     if (annBar && annToggle && annDrawer && window.bootstrap?.Collapse) {
@@ -757,11 +814,11 @@ export default class HomeView {
       });
     }
 
-    // 11. Sign-up Form
+    // 11. Sign-up Form (POST /api/mail when backend configured)
     const form = this.$('#signup');
     const email = this.$('#email');
     const msg = this.$('#formMsg');
-    form?.addEventListener('submit', e => {
+    form?.addEventListener('submit', async e => {
       e.preventDefault();
       if (!email || !msg) return;
       const v = email.value.trim();
@@ -778,6 +835,27 @@ export default class HomeView {
         return;
       }
       email.classList.remove('invalid');
+
+      if (window.HERApi && window.HERApi.isConfigured()) {
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+        msg.textContent = 'Submitting...';
+        try {
+          const res = await window.HERApi.subscribeMail(v, signal);
+          if (this._destroyed) return;
+          msg.classList.add('ok');
+          msg.textContent = (res && res.message) || 'You\u2019re on the list. We\u2019ll email you the next steps.';
+          form.reset();
+        } catch (err) {
+          if (this._destroyed || (err && err.name === 'AbortError')) return;
+          msg.classList.add('err');
+          msg.textContent = (err && err.message) || 'Could not register email right now.';
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
+        return;
+      }
+
       msg.classList.add('ok');
       msg.textContent = 'You\u2019re on the list. We\u2019ll email you the next steps.';
       form.reset();

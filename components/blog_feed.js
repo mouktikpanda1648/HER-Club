@@ -64,10 +64,14 @@
       }
 
       const ds = this.container.dataset || {};
-      this.source = String(options.dataSource || options.source || ds.source || ds.dataSource || BlogFeed.DEFAULT_SOURCE)
+      const defaultSrc = (global.HERApi && global.HERApi.isConfigured()) ? 'api' : BlogFeed.DEFAULT_SOURCE;
+      this.source = String(options.dataSource || options.source || ds.source || ds.dataSource || defaultSrc)
         .trim()
         .toLowerCase();
-      this.endpoint = options.endpoint || ds.endpoint || BlogFeed.API_ENDPOINT;
+      this.endpoint = options.endpoint || ds.endpoint ||
+        ((global.HERApi && global.HERApi.isConfigured())
+          ? `${global.HERApi.getBaseUrl()}/api/blogs`
+          : BlogFeed.API_ENDPOINT);
       const rawBasePath = options.basePath !== undefined
         ? options.basePath
         : (ds.basePath !== undefined ? ds.basePath : ((global.herApp && global.herApp.basePath) || ROOT_BASE_PATH));
@@ -162,12 +166,51 @@
       });
     }
 
-    _buildQueryUrl(params) {
+    async _resolveBackendVerticalIds(rawVerticals, signal) {
+      const list = (rawVerticals || []).filter(Boolean);
+      if (!list.length) return [];
+      const numeric = list.filter(v => /^\d+$/.test(String(v))).map(v => Number(v));
+      if (numeric.length === list.length) return numeric;
+      if (!global.HERApi || !global.HERApi.isConfigured()) return [];
+
+      try {
+        const verticals = await global.HERApi.listVerticals(false, signal);
+        const slugHints = {
+          quantum: ['quantum'],
+          ai_vision: ['ai', 'vision'],
+          remote_sensing: ['remote', 'sensing', 'geoscience'],
+          hardware_security: ['hardware', 'security', 'cyber'],
+          nanoelectronics_vlsi: ['nano', 'vlsi'],
+          spintronics: ['spintronics'],
+          robotics: ['robotics', 'drones', 'autonomous']
+        };
+        const ids = [];
+        list.forEach(raw => {
+          if (/^\d+$/.test(String(raw))) {
+            ids.push(Number(raw));
+            return;
+          }
+          const key = String(raw).toLowerCase();
+          const hints = slugHints[key] || [key.replace(/_/g, ' ')];
+          const found = verticals.find(item => {
+            const name = String(item.name || '').toLowerCase();
+            return name === key || hints.some(h => name.includes(h));
+          });
+          if (found && found.id) ids.push(found.id);
+        });
+        return ids;
+      } catch (_) {
+        return [];
+      }
+    }
+
+    _buildQueryUrl(params, resolvedVerticalIds = null) {
       const url = new URL(this.endpoint, (global.location && global.location.origin !== 'null') ? global.location.origin : 'http://localhost');
       const sp = url.searchParams;
 
       (params.t || []).forEach(tag => { if (tag) sp.append('t', tag); });
-      (params.v || []).forEach(vert => { if (vert) sp.append('v', vert); });
+      const verts = resolvedVerticalIds !== null ? resolvedVerticalIds : (params.v || []);
+      verts.forEach(vert => { if (vert !== undefined && vert !== null && String(vert) !== '') sp.append('v', String(vert)); });
       if (params.authorId) sp.set('author_id', params.authorId);
       if (params.match) sp.set('match', params.match);
       sp.set('page', String(params.page || 1));
@@ -193,7 +236,8 @@
 
       const cover = document.createElement('div');
       cover.className = 'blog-cover';
-      const safeImg = this._sanitizeImageUrl(item.image);
+      const rawImg = item.image || (Array.isArray(item.images) && item.images[0]) || '';
+      const safeImg = this._sanitizeImageUrl(rawImg);
       if (safeImg) {
         const img = document.createElement('img');
         img.src = safeImg;
@@ -403,18 +447,35 @@
           items = result.items;
           hasMore = result.hasMore;
         } else {
-          const url = this._buildQueryUrl(this.state);
-          const resp = await fetch(url, { signal: this._abortController.signal });
-          if (!resp.ok) {
-            throw new Error(`HTTP ${resp.status}`);
+          try {
+            const vertIds = await this._resolveBackendVerticalIds(this.state.v, this._abortController.signal);
+            const url = this._buildQueryUrl(this.state, vertIds);
+            const resp = await fetch(url, { signal: this._abortController.signal });
+            if (!resp.ok) {
+              throw new Error(`HTTP ${resp.status}`);
+            }
+            const data = await resp.json();
+            items = Array.isArray(data) ? data : (Array.isArray(data.blogs) ? data.blogs : (Array.isArray(data.items) ? data.items : []));
+            hasMore = Boolean(
+              data.has_more ??
+              data.hasMore ??
+              (typeof data.total_pages === 'number' ? this.state.page < data.total_pages : items.length >= this.state.limit)
+            );
+            if (!append && this.state.page === 1 && items.length === 0) {
+              console.warn('[HER Club] Backend /api/blogs returned 0 articles — loading dummy blog data from data/blogs_sample.json.');
+              const allItems = await this._fetchSampleBlogs(this._abortController.signal);
+              const result = this._filterSampleBlogs(allItems, this.state);
+              items = result.items;
+              hasMore = result.hasMore;
+            }
+          } catch (apiErr) {
+            if (apiErr && apiErr.name === 'AbortError') throw apiErr;
+            console.warn('[HER Club] Could not fetch /api/blogs from backend — loading dummy blog data from data/blogs_sample.json.', apiErr?.message || apiErr);
+            const allItems = await this._fetchSampleBlogs(this._abortController.signal);
+            const result = this._filterSampleBlogs(allItems, this.state);
+            items = result.items;
+            hasMore = result.hasMore;
           }
-          const data = await resp.json();
-          items = Array.isArray(data) ? data : (Array.isArray(data.blogs) ? data.blogs : (Array.isArray(data.items) ? data.items : []));
-          hasMore = Boolean(
-            data.has_more ??
-            data.hasMore ??
-            (typeof data.total_pages === 'number' ? this.state.page < data.total_pages : items.length >= this.state.limit)
-          );
         }
 
         if (!append) {
