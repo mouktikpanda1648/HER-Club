@@ -73,6 +73,7 @@ export default class BlogView {
 
     this._abortController = null;
     this._unmountStyles = null;
+    this._blogFeed = null;
     this._currentBlog = null;
     this._destroyed = false;
   }
@@ -238,87 +239,28 @@ export default class BlogView {
     }
 
     if (recentList) {
-      recentList.innerHTML = '';
       const cards = blog.recentArticles || [];
-      if (!cards.length) {
-        const empty = document.createElement('p');
-        empty.style.color = 'var(--muted)';
-        empty.style.fontSize = '0.82rem';
-        empty.textContent = 'No recent articles listed.';
-        recentList.appendChild(empty);
-      } else {
-        cards.forEach(item => {
-          const cleanCardUrl = this._cleanInternalRoute(item.url);
-          const safeCardUrl = R ? R.sanitizeUrl(cleanCardUrl, { allowDataImage: false }) : cleanCardUrl;
-          const isExtCard = /^https?:\/\//i.test(safeCardUrl);
-
-          const a = document.createElement('a');
-          a.className = 'blog-entry';
-          if (safeCardUrl && safeCardUrl !== '#') {
-            a.href = isExtCard ? safeCardUrl : (this.router ? this.router.buildFullPath(safeCardUrl) : safeCardUrl);
-            if (!isExtCard) {
-              a.setAttribute('data-route', safeCardUrl.startsWith('/') ? safeCardUrl : `/${safeCardUrl}`);
-            }
-          } else {
-            a.href = '#';
-          }
-
-          const cover = document.createElement('div');
-          cover.className = 'blog-cover';
-          const rawCardImg = item.image || (Array.isArray(item.images) && item.images[0]) || '';
-          const normCardImg = this._normalizeAsset(rawCardImg);
-          const safeCardImg = R ? R.sanitizeUrl(normCardImg, { allowDataImage: true }) : normCardImg;
-          if (safeCardImg) {
-            const img = document.createElement('img');
-            img.src = safeCardImg;
-            img.alt = item.title || 'Blog cover';
-            img.loading = 'lazy';
-            img.addEventListener('error', () => {
-              img.replaceWith(Object.assign(document.createElement('i'), {
-                className: 'bi bi-journal-code blog-cover-icon',
-                'aria-hidden': 'true'
-              }));
-            });
-            cover.appendChild(img);
-          } else {
-            const ic = document.createElement('i');
-            ic.className = 'bi bi-journal-code blog-cover-icon';
-            ic.setAttribute('aria-hidden', 'true');
-            cover.appendChild(ic);
-          }
-
-          const body = document.createElement('div');
-          body.className = 'blog-entry-body';
-
-          const h3 = document.createElement('h3');
-          h3.className = 'blog-entry-title';
-          h3.textContent = item.title || 'Untitled Article';
-
-          const meta = document.createElement('div');
-          meta.className = 'blog-entry-meta';
-          const authorSpan = document.createElement('span');
-          authorSpan.textContent = item.author || 'HER Club';
-          const dateSpan = document.createElement('span');
-          dateSpan.textContent = item.date || '';
-          meta.appendChild(authorSpan);
-          meta.appendChild(dateSpan);
-
-          const tagWrap = document.createElement('div');
-          tagWrap.className = 'pill-tags';
-          (item.tags || []).forEach(t => {
-            const sp = document.createElement('span');
-            sp.textContent = t;
-            tagWrap.appendChild(sp);
+      if (window.BlogFeed) {
+        if (!this._blogFeed) {
+          this._blogFeed = new window.BlogFeed(recentList, {
+            autoLoad: false,
+            limit: 3,
+            basePath: this.basePath
           });
-
-          body.appendChild(h3);
-          body.appendChild(meta);
-          if (tagWrap.childElementCount > 0) body.appendChild(tagWrap);
-
-          a.appendChild(cover);
-          a.appendChild(body);
-          recentList.appendChild(a);
+        }
+        const normalized = cards.map(item => {
+          const cleanUrl = this._cleanInternalRoute(item.url);
+          const idMatch = cleanUrl.match(/\/blog\/([^/?#]+)/i);
+          return {
+            id: idMatch ? decodeURIComponent(idMatch[1]) : (item.id || item.slug || ''),
+            title: item.title || 'Untitled Article',
+            image: item.image || (Array.isArray(item.images) && item.images[0]) || '',
+            author: { name: item.author || 'HER Club' },
+            created_at: item.date || item.created_at || '',
+            tags: Array.isArray(item.tags) ? item.tags : []
+          };
         });
+        this._blogFeed.renderItems(normalized, false);
       }
     }
 
@@ -479,6 +421,10 @@ export default class BlogView {
       this._abortController.abort();
       this._abortController = null;
     }
+    if (this._blogFeed && this._blogFeed._abortController) {
+      this._blogFeed._abortController.abort();
+    }
+    this._blogFeed = null;
     if (typeof this._unmountStyles === 'function') {
       this._unmountStyles();
       this._unmountStyles = null;

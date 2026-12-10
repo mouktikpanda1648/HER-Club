@@ -119,8 +119,15 @@
       if (lower.startsWith('javascript:') || lower.startsWith('vbscript:') || lower.startsWith('data:text/html')) {
         return '';
       }
-      if (/^(?:https?:)?\/\/|^\/|^data:|^blob:|^\.\.?\//i.test(trimmed)) {
+      if (/^(?:https?:)?\/\/|^data:|^blob:|^\.\.?\//i.test(trimmed)) {
         return trimmed;
+      }
+      if (trimmed.startsWith('/')) {
+        if (this.basePath !== '/' && !trimmed.startsWith(this.basePath) && /^\/(?:assets|images)\//i.test(trimmed)) {
+          trimmed = trimmed.slice(1);
+        } else {
+          return trimmed;
+        }
       }
       if (trimmed.startsWith('domains/images/')) {
         trimmed = `assets/images/domains/${trimmed.slice('domains/images/'.length)}`;
@@ -288,6 +295,20 @@
       a.appendChild(cover);
       a.appendChild(body);
       return a;
+    }
+
+    renderItems(items, hasMore = false) {
+      this._items = Array.isArray(items) ? items : [];
+      this.container.innerHTML = '';
+      if (!this._items.length) {
+        this._renderStatus('No articles found.');
+        return [];
+      }
+      const frag = document.createDocumentFragment();
+      this._items.forEach(item => frag.appendChild(this._createCardElement(item)));
+      this.container.appendChild(frag);
+      this._updateLoadMore(hasMore);
+      return this._items;
     }
 
     _updateLoadMore(hasMore) {
