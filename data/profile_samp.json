@@ -1,0 +1,57 @@
+{
+  "id": "usr_8f72a9",
+  "name": "Mouktik Panda",
+  "email": "b126116@iiit-bh.ac.in",
+  "student_id": "B126116",
+  "desc": "Undergraduate researcher investigating quantum-resilient communication protocols and low-light computer vision systems at IIIT Bhubaneswar. Focused on turning classroom theory into reproducible benchmarks and open-source research artifacts.",
+  "profile_link": [
+    {
+      "name": "GitHub",
+      "link": "https://github.com/mouktikpanda1648"
+    },
+    {
+      "name": "LinkedIn",
+      "link": "https://linkedin.com/in/mouktikpanda"
+    },
+    {
+      "name": "Personal Site",
+      "link": "https://mouktikpanda.dev"
+    }
+  ],
+  "tags": [
+    "Quantum Simulation",
+    "Computer Vision",
+    "Post-Quantum Crypto",
+    "Deep-Tech",
+    "MS/PhD Track"
+  ],
+  "verticals": [
+    "Research Lead",
+    "Quantum & AI"
+  ],
+  "created_at": "2026-08-24T14:15:22Z",
+  "message": "User profile fetched successfully.",
+  "articles": [
+    {
+      "title": "Designing Noise-Resilient BB84 Quantum Key Distribution Circuits in Qiskit",
+      "channel": "Research & Dev",
+      "date": "Nov 14, 2026",
+      "readTime": "6 min read",
+      "excerpt": "A practical walkthrough of depolarizing error mitigation and decoy-state estimation for campus quantum networking labs."
+    },
+    {
+      "title": "Structuring a Research-First Statement of Purpose for Fall MS/PhD Applications",
+      "channel": "Higher Studies",
+      "date": "Oct 22, 2026",
+      "readTime": "4 min read",
+      "excerpt": "How to connect undergraduate lab deliverables directly to prospective faculty problem statements."
+    },
+    {
+      "title": "From Lab Prototype to Deep-Tech Pre-Incubation: Lessons from Campus Demo Day",
+      "channel": "Entrepreneurship",
+      "date": "Sep 09, 2026",
+      "readTime": "5 min read",
+      "excerpt": "Validating hardware-accelerated edge inference with local industrial partners before seeking seed grants."
+    }
+  ]
+}
