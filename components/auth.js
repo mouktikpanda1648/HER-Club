@@ -9,6 +9,91 @@
   const AUTH_KEY = 'herclub_user';
   const TOKEN_KEY = 'herclub_token';
   const TOKEN_EXP_KEY = 'herclub_token_exp';
+  const CRYPTO_DB_NAME = 'herclub_crypto_db';
+  const CRYPTO_STORE = 'keys';
+  const CRYPTO_KEY_ID = 'ed25519_signing_key';
+
+  let _keyPairCache = null;
+
+  function bytesToBase64(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) {
+      bin += String.fromCharCode(bytes[i]);
+    }
+    return btoa(bin);
+  }
+
+  function bytesToHex(bytes) {
+    let out = '';
+    for (let i = 0; i < bytes.length; i++) {
+      out += bytes[i].toString(16).padStart(2, '0');
+    }
+    return out;
+  }
+
+  function openCryptoDb() {
+    if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+    return new Promise(resolve => {
+      try {
+        const req = indexedDB.open(CRYPTO_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(CRYPTO_STORE)) {
+            db.createObjectStore(CRYPTO_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function readKeyPairFromIdb() {
+    const db = await openCryptoDb();
+    if (!db) return null;
+    return new Promise(resolve => {
+      try {
+        const tx = db.transaction(CRYPTO_STORE, 'readonly');
+        const req = tx.objectStore(CRYPTO_STORE).get(CRYPTO_KEY_ID);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function writeKeyPairToIdb(entry) {
+    const db = await openCryptoDb();
+    if (!db) return;
+    await new Promise(resolve => {
+      try {
+        const tx = db.transaction(CRYPTO_STORE, 'readwrite');
+        tx.objectStore(CRYPTO_STORE).put(entry, CRYPTO_KEY_ID);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch (_) {
+        resolve();
+      }
+    });
+  }
+
+  async function deleteKeyPairFromIdb() {
+    const db = await openCryptoDb();
+    if (!db) return;
+    await new Promise(resolve => {
+      try {
+        const tx = db.transaction(CRYPTO_STORE, 'readwrite');
+        tx.objectStore(CRYPTO_STORE).delete(CRYPTO_KEY_ID);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch (_) {
+        resolve();
+      }
+    });
+  }
   const LEGACY_AUTH_KEY = 'her-auth-user';
   const PROFILE_KEY = 'her-student-profile-auth';
 
@@ -139,11 +224,60 @@
       return normalized;
     },
 
+    async ensureSigningKeyPair(forceNew = false) {
+      if (!forceNew && _keyPairCache && _keyPairCache.privateKey && _keyPairCache.publicKeyB64) {
+        return _keyPairCache;
+      }
+      if (!forceNew) {
+        const stored = await readKeyPairFromIdb();
+        if (stored && stored.privateKey && stored.publicKeyB64) {
+          _keyPairCache = stored;
+          return stored;
+        }
+      }
+      const subtle = global.crypto && global.crypto.subtle;
+      if (!subtle || typeof subtle.generateKey !== 'function') {
+        throw new Error('Web Crypto Ed25519 is required for backend authentication.');
+      }
+      const keyPair = await subtle.generateKey({ name: 'Ed25519' }, false, ['sign', 'verify']);
+      const spki = await subtle.exportKey('spki', keyPair.publicKey);
+      const entry = {
+        privateKey: keyPair.privateKey,
+        publicKey: keyPair.publicKey,
+        publicKeyB64: bytesToBase64(new Uint8Array(spki))
+      };
+      _keyPairCache = entry;
+      await writeKeyPairToIdb(entry);
+      return entry;
+    },
+
+    async signRequestHeaders(method, pathname, rawBody = '') {
+      const subtle = global.crypto && global.crypto.subtle;
+      if (!subtle || typeof subtle.sign !== 'function') {
+        throw new Error('Web Crypto Ed25519 is unavailable to sign request.');
+      }
+      const keyPair = await this.ensureSigningKeyPair(false);
+      const tsStr = String(Math.floor(Date.now() / 1000));
+      const nonce = (global.crypto.randomUUID && global.crypto.randomUUID()) ||
+        `${tsStr}-${Math.random().toString(36).slice(2, 14)}`;
+      const encoder = new TextEncoder();
+      const bodyHashBuf = await subtle.digest('SHA-256', encoder.encode(rawBody || ''));
+      const bodyHash = bytesToHex(new Uint8Array(bodyHashBuf));
+      const canonical = `${String(method || 'GET').toUpperCase()}\n${pathname}\n${tsStr}\n${nonce}\n${bodyHash}`;
+      const sigBuf = await subtle.sign('Ed25519', keyPair.privateKey, encoder.encode(canonical));
+      return {
+        'X-Timestamp': tsStr,
+        'X-Nonce': nonce,
+        'X-Signature': bytesToBase64(new Uint8Array(sigBuf))
+      };
+    },
+
     async loginWithGoogleToken(idToken) {
       if (!global.HERApi || !global.HERApi.isConfigured()) {
         throw new Error('Backend URL is not configured in js/api-config.js');
       }
-      const res = await global.HERApi.loginWithGoogleToken(idToken);
+      const { publicKeyB64 } = await this.ensureSigningKeyPair(true);
+      const res = await global.HERApi.loginWithGoogleToken(idToken, publicKeyB64);
       if (res && res.access_token) {
         this.setToken(res.access_token, res.expires_in);
       }
@@ -162,7 +296,7 @@
           return this.login({ ...profile, provider: 'google-backend' });
         }
       } catch (err) {
-        if (err && err.status === 401) {
+        if (err && (err.status === 401 || err.status === 403)) {
           this.logout();
           return null;
         }
@@ -171,6 +305,8 @@
     },
 
     logout() {
+      _keyPairCache = null;
+      deleteKeyPairFromIdb().catch(() => {});
       this.setToken(null);
       safeSet(AUTH_KEY, null);
       safeSet(LEGACY_AUTH_KEY, null);
