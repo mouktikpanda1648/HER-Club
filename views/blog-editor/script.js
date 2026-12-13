@@ -28,12 +28,23 @@ export default class BlogEditorView {
   _normalizePublishCover(rawCover) {
     const cover = String(rawCover || '').trim();
     if (!cover) return null;
-    if (/^(?:https?:\/\/|data:image\/)/i.test(cover)) return [cover];
-    if (cover.startsWith('assets/')) return [cover];
-    if (cover.startsWith('images/')) return [`assets/${cover}`];
-    if (cover.startsWith('/assets/')) return [cover.slice(1)];
-    if (cover.startsWith('/images/')) return [`assets/${cover.slice(1)}`];
-    return [cover];
+    if (/^data:image\//i.test(cover)) {
+      return null;
+    }
+    if (/^https?:\/\//i.test(cover)) {
+      return cover.length <= 2083 ? [cover] : null;
+    }
+    let rel = cover.replace(/^\/+/, '');
+    if (rel.startsWith('images/')) rel = `assets/${rel}`;
+    if (typeof window !== 'undefined' && window.location && /^https?:$/i.test(window.location.protocol)) {
+      try {
+        const absUrl = new URL(rel, `${window.location.origin}${this.basePath}`).href;
+        if (/^https?:\/\//i.test(absUrl) && absUrl.length <= 2083) {
+          return [absUrl];
+        }
+      } catch (_) {}
+    }
+    return null;
   }
 
   _showToast(msg) {
@@ -139,10 +150,11 @@ export default class BlogEditorView {
       this._pendingPublish = { title, article, images, tags };
 
       if (publishSummary) {
-        const coverStatus = !images
-          ? '<span style="color:#d97706;">No cover image selected (cards will show default icon)</span>'
-          : (images[0].startsWith('data:image/')
-            ? '<span style="color:#10b981;">Uploaded local cover image (compressed)</span>'
+        const isLocalDataUrl = /^data:image\//i.test(rawCover);
+        const coverStatus = isLocalDataUrl
+          ? '<span style="color:#d97706;">Local uploaded file cannot be sent (backend only accepts <code>https://</code> image URLs &le; 2083 chars). Paste an <code>https://</code> URL or reset to default banner, or continue without a cover.</span>'
+          : (!images
+            ? '<span style="color:#d97706;">No valid <code>https://</code> cover URL (will publish without cover image)</span>'
             : `<span>${this._escapeHtml(images[0])}</span>`);
         publishSummary.innerHTML =
           `<div><strong>Mode:</strong> ${this._editingBlogId ? `Update Blog #${this._escapeHtml(this._editingBlogId)}` : 'New Publication'}</div>` +
