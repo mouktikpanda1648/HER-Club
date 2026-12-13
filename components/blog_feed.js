@@ -206,7 +206,10 @@
           if (found && found.id) ids.push(found.id);
         });
         return ids;
-      } catch (_) {
+      } catch (err) {
+        if (err && err.name !== 'AbortError') {
+          console.warn('[HER Club] Could not resolve backend vertical IDs from /api/verticals:', err?.message || err);
+        }
         return [];
       }
     }

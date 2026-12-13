@@ -296,6 +296,7 @@
           return this.login({ ...profile, provider: 'google-backend' });
         }
       } catch (err) {
+        console.warn(`[HER Club] Could not fetch GET /api/auth/me (${err?.status ? `HTTP ${err.status}` : 'network error'}): ${err?.message || err}`);
         if (err && (err.status === 401 || err.status === 403)) {
           this.logout();
           return null;
