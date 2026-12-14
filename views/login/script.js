@@ -271,6 +271,46 @@ export default class LoginView {
     return Boolean(window.google?.accounts?.id);
   }
 
+  _getOnboardedStorageKey(user) {
+    const id = String(user?.email || user?.student_id || user?.id || '').trim().toLowerCase();
+    return id ? `herclub_onboarded_${id}` : '';
+  }
+
+  _readSavedOnboarding(user) {
+    const key = this._getOnboardedStorageKey(user);
+    if (!key) return null;
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  _saveOnboarding(payload) {
+    const key = this._getOnboardedStorageKey(payload);
+    if (!key) return;
+    try {
+      localStorage.setItem(key, JSON.stringify({
+        name: payload.name,
+        verticals: payload.verticals,
+        tags: payload.tags,
+        desc: payload.desc,
+        profile_link: payload.profile_link
+      }));
+    } catch (_) {}
+  }
+
+  _isNewSignupUser(user) {
+    const raw = String(user?.created_at || '').trim();
+    if (!raw) return true;
+    const hasTz = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw);
+    const createdMs = Date.parse(hasTz ? raw : `${raw}Z`);
+    if (Number.isNaN(createdMs)) return true;
+    // Backend sets created_at in UTC on initial row creation; > 90s means existing account
+    return Math.abs(Date.now() - createdMs) < 90_000;
+  }
+
   async _handleGoogleCredential(idToken) {
     const googleAuthErr = this.$('#googleAuthError');
     const googleBadgeText = this.$('#googleConnectedText');
@@ -278,9 +318,28 @@ export default class LoginView {
     try {
       const user = await window.HerAuth.loginWithGoogleToken(idToken);
       if (this._destroyed) return;
-      const missingDetails = !user || !String(user.desc || user.description || '').trim() ||
-        !Array.isArray(user.verticals) || !user.verticals.length;
-      if (missingDetails) {
+
+      const savedLocal = this._readSavedOnboarding(user);
+      const hasBackendDetails = Boolean(
+        user &&
+        String(user.desc || user.description || '').trim() &&
+        Array.isArray(user.verticals) &&
+        user.verticals.length
+      );
+      const isNewAccount = this._isNewSignupUser(user);
+
+      if (!hasBackendDetails && savedLocal) {
+        window.HerAuth.login({
+          ...user,
+          name: savedLocal.name || user.name,
+          verticals: Array.isArray(savedLocal.verticals) && savedLocal.verticals.length ? savedLocal.verticals : user.verticals,
+          tags: Array.isArray(savedLocal.tags) && savedLocal.tags.length ? savedLocal.tags : user.tags,
+          desc: savedLocal.desc || user.desc,
+          bio: savedLocal.desc || user.bio,
+          profile_link: Array.isArray(savedLocal.profile_link) && savedLocal.profile_link.length ? savedLocal.profile_link : user.profile_link
+        });
+        this._needsOnboarding = false;
+      } else if (!hasBackendDetails && isNewAccount) {
         this._needsOnboarding = true;
         this._googleLinked = true;
         await this._applyGoogleAccount(user?.email || '', user?.name || '', user);
@@ -289,6 +348,7 @@ export default class LoginView {
           googleBadgeText.textContent = `Connected as ${user.email}`;
         }
       } else {
+        if (hasBackendDetails) this._saveOnboarding(user);
         this._needsOnboarding = false;
       }
       this._renderSessionState();
@@ -506,6 +566,7 @@ export default class LoginView {
       };
 
       this._needsOnboarding = false;
+      this._saveOnboarding(payload);
       if (window.HerAuth && typeof window.HerAuth.login === 'function') {
         window.HerAuth.login(payload);
       }
