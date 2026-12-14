@@ -206,6 +206,7 @@ export default class MatchmakingView {
 
     // View state
     this.selectedTags = DEFAULT_STUDENT_TAGS.map(t => ({ ...t }));
+    this._professors = [...PROFESSORS];
     this.statusFilter = 'all';
     this.sortMode = 'best-match';
     this.viewMode = 'cards';
@@ -241,6 +242,7 @@ export default class MatchmakingView {
     this._renderExtensionContent();
     this._renderProfessors();
     this._syncSlotMetrics();
+    this._loadBackendMatchmaking();
 
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
@@ -597,6 +599,7 @@ export default class MatchmakingView {
     this._renderExtensionContent();
     this._renderProfessors();
     this._syncSlotMetrics();
+    this._loadBackendMatchmaking();
   }
 
   _selectTag(rawName, keepExtensionOpen = false) {
@@ -930,12 +933,12 @@ export default class MatchmakingView {
     const { professorsGrid, emptyMatchBox, resultsSummaryText } = this._dom;
     if (!professorsGrid || !emptyMatchBox || !resultsSummaryText) return;
 
-    const enriched = PROFESSORS
+    const enriched = this._professors
       .map(prof => ({ ...prof, match: this._computeMatch(prof) }))
       .filter(prof => {
         if (this.statusFilter === 'open' && !prof.isOpen) return false;
         if (this.statusFilter === 'closed' && prof.isOpen) return false;
-        if (this.selectedTags.length > 0 && prof.match.matchCount === 0) return false;
+        if (this.selectedTags.length > 0 && prof.match.matchCount === 0 && typeof prof.backendScore !== 'number') return false;
         return true;
       })
       .sort((a, b) => {
@@ -952,6 +955,9 @@ export default class MatchmakingView {
         }
         if (b.match.matchCount !== a.match.matchCount) {
           return b.match.matchCount - a.match.matchCount;
+        }
+        if (typeof b.backendScore === 'number' && typeof a.backendScore === 'number' && b.backendScore !== a.backendScore) {
+          return b.backendScore - a.backendScore;
         }
         return Number(b.isOpen) - Number(a.isOpen);
       });
@@ -1023,8 +1029,72 @@ export default class MatchmakingView {
   /* --------------------------------------------------------------------------
      Pitch / Waitlist Modal & Theme Sync
      -------------------------------------------------------------------------- */
+  _mapPiToProfessor(pi, idx = 0) {
+    const name = String(pi?.name || 'Faculty PI').trim();
+    const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'PI';
+    const grads = ['var(--g-h)', 'var(--g-r)', 'var(--g-e)'];
+    const glows = [
+      'radial-gradient(320px circle at 16% 16%, rgba(74, 163, 184, 0.14), rgba(249, 210, 122, 0.07) 48%, transparent 74%)',
+      'radial-gradient(320px circle at 16% 16%, rgba(248, 87, 208, 0.13), rgba(107, 63, 192, 0.08) 48%, transparent 74%)',
+      'radial-gradient(320px circle at 16% 16%, rgba(179, 24, 47, 0.12), rgba(255, 194, 171, 0.09) 48%, transparent 74%)'
+    ];
+    return {
+      id: `pi-${pi.id}`,
+      initials,
+      name,
+      dept: pi.institution || 'Research Personnel',
+      vertical: pi.institution || 'HER Club PI',
+      grad: grads[idx % grads.length],
+      glow: glows[idx % glows.length],
+      isOpen: Boolean(pi.accepting),
+      slots: pi.accepting ? 1 : 0,
+      duration: pi.accepting ? 'Open for R&D Matchmaking' : 'Not Currently Accepting',
+      prereq: pi.email ? `Contact: ${pi.email}` : (pi.profile_link || 'See faculty profile'),
+      bio: pi.description || 'Research faculty listed in HER Club matchmaking.',
+      tags: Array.isArray(pi.tags) ? pi.tags : [],
+      backendScore: typeof pi.score === 'number' ? pi.score : null,
+      profileLink: pi.profile_link || '',
+      email: pi.email || ''
+    };
+  }
+
+  async _loadBackendMatchmaking() {
+    if (!window.HERApi || !window.HERApi.isConfigured()) return;
+    const signal = this._abortController?.signal;
+
+    if (window.HerAuth && typeof window.HerAuth.hasBackendSession === 'function' && window.HerAuth.hasBackendSession()) {
+      try {
+        const matched = await window.HERApi.matchPIs({ accepting_only: false, limit: 50 }, signal);
+        if (this._destroyed) return;
+        if (Array.isArray(matched) && matched.length) {
+          this._professors = matched.map((pi, idx) => this._mapPiToProfessor(pi, idx));
+          this._renderProfessors();
+          return;
+        }
+        console.warn('[HER Club] Backend /api/match returned 0 matches — trying /api/pi.');
+      } catch (matchErr) {
+        if (matchErr && matchErr.name === 'AbortError') return;
+        console.warn('[HER Club] Backend /api/match unavailable — trying /api/pi.', matchErr?.message || matchErr);
+      }
+    }
+
+    try {
+      const pis = await window.HERApi.listPIs({}, signal);
+      if (this._destroyed) return;
+      if (Array.isArray(pis) && pis.length) {
+        this._professors = pis.map((pi, idx) => this._mapPiToProfessor(pi, idx));
+        this._renderProfessors();
+      } else {
+        console.warn('[HER Club] Backend /api/pi returned 0 PIs — loading dummy matchmaking faculty.');
+      }
+    } catch (piErr) {
+      if (piErr && piErr.name === 'AbortError') return;
+      console.warn('[HER Club] Could not fetch /api/pi from backend — loading dummy matchmaking faculty.', piErr?.message || piErr);
+    }
+  }
+
   _openPitchModal(profId) {
-    const prof = PROFESSORS.find(item => item.id === profId);
+    const prof = this._professors.find(item => item.id === profId);
     const {
       pitchModal, pitchBackdrop, pitchNoteInput, pitchStatusMsg,
       pitchModalKicker, pitchModalTitle, pitchModalInfo, pitchNoteLabel, pitchSubmitBtn
