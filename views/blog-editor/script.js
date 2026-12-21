@@ -27,6 +27,88 @@ export default class BlogEditorView {
     ));
   }
 
+  _getCloudinaryConfig() {
+    const cfg = (typeof window !== 'undefined' && window.HER_CONFIG) || {};
+    const cloudName = String(cfg.CLOUDINARY_CLOUD_NAME || '').trim();
+    const uploadPreset = String(cfg.CLOUDINARY_UPLOAD_PRESET || '').trim();
+    const folder = String(cfg.CLOUDINARY_FOLDER || 'herclub_covers').trim();
+    const maxBytes = Number(cfg.MAX_COVER_UPLOAD_BYTES) || (900 * 1024);
+    return {
+      configured: Boolean(cloudName && uploadPreset),
+      cloudName,
+      uploadPreset,
+      folder,
+      maxBytes
+    };
+  }
+
+  async _compressDataUrlToBlob(dataUrl, maxBytes) {
+    const loadImg = () => new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('Failed to decode cover image for compression.'));
+      img.src = dataUrl;
+    });
+
+    const canvasToBlob = (canvas, mime, quality) => new Promise(resolve => {
+      canvas.toBlob(blob => resolve(blob), mime, quality);
+    });
+
+    const img = await loadImg();
+    const maxWidth = 1200;
+    const scale = img.width > maxWidth ? (maxWidth / img.width) : 1;
+    const w = Math.max(1, Math.round(img.width * scale));
+    const h = Math.max(1, Math.round(img.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D context unavailable for image compression.');
+    ctx.drawImage(img, 0, 0, w, h);
+
+    let bestBlob = null;
+    for (const q of [0.78, 0.62, 0.48]) {
+      const blob = await canvasToBlob(canvas, 'image/webp', q) || await canvasToBlob(canvas, 'image/jpeg', q);
+      if (blob) {
+        bestBlob = blob;
+        if (blob.size <= maxBytes) break;
+      }
+    }
+
+    if (!bestBlob) throw new Error('Could not compress cover image.');
+    if (bestBlob.size > maxBytes) {
+      const kb = Math.round(bestBlob.size / 1024);
+      const limitKb = Math.round(maxBytes / 1024);
+      throw new Error(`Cover image is ${kb} KB after compression, which exceeds the ${limitKb} KB limit. Please pick a smaller image.`);
+    }
+    return bestBlob;
+  }
+
+  async _uploadCoverToCloudinary(dataUrl, signal) {
+    const { configured, cloudName, uploadPreset, folder, maxBytes } = this._getCloudinaryConfig();
+    if (!configured) return null;
+
+    const blob = await this._compressDataUrlToBlob(dataUrl, maxBytes);
+    const ext = blob.type === 'image/jpeg' ? 'jpg' : 'webp';
+    const form = new FormData();
+    form.append('file', blob, `cover.${ext}`);
+    form.append('upload_preset', uploadPreset);
+    if (folder) form.append('folder', folder);
+
+    const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`;
+    const res = await fetch(endpoint, { method: 'POST', body: form, signal });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = (data && data.error && data.error.message) || `Cloudinary HTTP ${res.status}`;
+      throw new Error(`Cloudinary upload failed: ${msg}`);
+    }
+    const secureUrl = String(data.secure_url || data.url || '').trim();
+    if (!/^https?:\/\//i.test(secureUrl) || secureUrl.length > 2083) {
+      throw new Error('Cloudinary returned an invalid or oversized image URL.');
+    }
+    return [secureUrl];
+  }
+
   _normalizePublishCover(rawCover) {
     const cover = String(rawCover || '').trim();
     if (!cover) return null;
@@ -161,12 +243,16 @@ export default class BlogEditorView {
         return;
       }
 
-      this._pendingPublish = { title, article, images, tags };
+      this._pendingPublish = { title, article, images, rawCover, tags };
 
       if (publishSummary) {
         const isLocalDataUrl = /^data:image\//i.test(rawCover);
+        const cloud = this._getCloudinaryConfig();
+        const limitKb = Math.round(cloud.maxBytes / 1024);
         const coverStatus = isLocalDataUrl
-          ? '<span style="color:#d97706;">Local uploaded file cannot be sent (backend only accepts <code>https://</code> image URLs &le; 2083 chars). Paste an <code>https://</code> URL or reset to default banner, or continue without a cover.</span>'
+          ? (cloud.configured
+            ? `<span style="color:#10b981;">Local cover image ready (will compress &le; ${limitKb} KB &amp; upload to Cloudinary on Confirm &amp; Publish)</span>`
+            : '<span style="color:#d97706;">Cloudinary not configured in <code>js/api-config.js</code> (will publish without cover image unless you add <code>CLOUDINARY_CLOUD_NAME</code> &amp; <code>CLOUDINARY_UPLOAD_PRESET</code>)</span>')
           : (!images
             ? '<span style="color:#d97706;">No valid <code>https://</code> cover URL (will publish without cover image)</span>'
             : `<span>${this._escapeHtml(images[0])}</span>`);
@@ -182,15 +268,27 @@ export default class BlogEditorView {
 
     confirmPublishBtn?.addEventListener('click', async () => {
       if (!this._pendingPublish) return;
-      const { title, article, images, tags } = this._pendingPublish;
+      const { title, article, images: initialImages, rawCover, tags } = this._pendingPublish;
       confirmPublishBtn.disabled = true;
       if (publishBtn) publishBtn.disabled = true;
+      const prevBtnHtml = confirmPublishBtn.innerHTML;
 
       try {
+        let finalImages = initialImages;
+        if (/^data:image\//i.test(rawCover || '')) {
+          const cloud = this._getCloudinaryConfig();
+          if (cloud.configured) {
+            confirmPublishBtn.innerHTML = '<i class="bi bi-hourglass-split" aria-hidden="true"></i> Uploading Cover...';
+            finalImages = await this._uploadCoverToCloudinary(rawCover, signal);
+            if (this._destroyed) return;
+          }
+        }
+
+        confirmPublishBtn.innerHTML = '<i class="bi bi-hourglass-split" aria-hidden="true"></i> Publishing...';
         let saved = null;
         if (this._editingBlogId && typeof window.HERApi.updateBlog === 'function') {
           try {
-            saved = await window.HERApi.updateBlog(this._editingBlogId, { title, article, images, tags }, signal);
+            saved = await window.HERApi.updateBlog(this._editingBlogId, { title, article, images: finalImages, tags }, signal);
           } catch (updErr) {
             if (updErr && (updErr.status === 404 || updErr.status === 405)) {
               throw new Error('Backend does not support editing published blogs yet (PATCH /api/blogs/{id} missing).');
@@ -198,7 +296,7 @@ export default class BlogEditorView {
             throw updErr;
           }
         } else {
-          saved = await window.HERApi.createBlog({ title, article, images, tags }, signal);
+          saved = await window.HERApi.createBlog({ title, article, images: finalImages, tags }, signal);
         }
         if (this._destroyed) return;
         closePublishModal();
@@ -213,6 +311,7 @@ export default class BlogEditorView {
           this._showToast((err && err.message) || 'Failed to publish blog.');
         }
       } finally {
+        confirmPublishBtn.innerHTML = prevBtnHtml;
         confirmPublishBtn.disabled = false;
         if (publishBtn) publishBtn.disabled = false;
       }
