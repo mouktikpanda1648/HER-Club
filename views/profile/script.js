@@ -257,9 +257,33 @@ export default class ProfileView {
       let foundProfile = null;
 
       if (window.HERApi && window.HERApi.isConfigured()) {
-        // 1. Try matching from live backend blogs to resolve real author id, name & tags
-        try {
-          const blogRes = await window.HERApi.listBlogs({ limit: 50 }, this._abortController?.signal);
+        // 0. If signed in, try dedicated GET /api/users/{student_id} first
+        if (window.HerAuth && window.HerAuth.hasBackendSession && window.HerAuth.hasBackendSession()) {
+          try {
+            const pub = await window.HERApi.getUserByStudentId(requestedId, this._abortController?.signal);
+            if (this._destroyed) return;
+            if (pub && pub.student_id) {
+              foundProfile = {
+                id: pub.id,
+                name: pub.name || `HER Club Member (${pub.student_id})`,
+                email: `${String(pub.student_id).toLowerCase()}@iiit-bh.ac.in`,
+                student_id: pub.student_id,
+                desc: pub.desc || 'HER Club student researcher at IIIT Bhubaneswar.',
+                profile_link: Array.isArray(pub.profile_link) ? pub.profile_link : [],
+                tags: Array.isArray(pub.tags) ? pub.tags : [],
+                verticals: Array.isArray(pub.verticals) && pub.verticals.length ? pub.verticals : ['HER Club Member']
+              };
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            console.warn(`[HER Club] Could not fetch GET /api/users/${requestedId}:`, err?.message || err);
+          }
+        }
+
+        // 1. Fallback: try matching from live backend blogs to resolve real author id, name & tags
+        if (!foundProfile) {
+          try {
+            const blogRes = await window.HERApi.listBlogs({ limit: 50 }, this._abortController?.signal);
           if (this._destroyed) return;
           const items = Array.isArray(blogRes?.items) ? blogRes.items : [];
           const matchedBlog = items.find(b => b.author && (
@@ -279,12 +303,13 @@ export default class ProfileView {
               verticals: ['HER Club Member']
             };
           }
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
         }
 
-        // 2. If signed in, enrich from GET /api/verticals/{id}/students
-        if (window.HerAuth && window.HerAuth.hasBackendSession && window.HerAuth.hasBackendSession()) {
+        // 2. If still not found & signed in, enrich from GET /api/verticals/{id}/students
+        if (!foundProfile && window.HerAuth && window.HerAuth.hasBackendSession && window.HerAuth.hasBackendSession()) {
           try {
             const verticals = await window.HERApi.listVerticals(false, this._abortController?.signal);
             if (this._destroyed) return;

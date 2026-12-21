@@ -153,6 +153,7 @@ export default class ResourcesView {
 
     this._abortController = null;
     this._unmountStyles = null;
+    this._resources = [...ADMIN_RESOURCES];
     this._destroyed = false;
   }
 
@@ -164,11 +165,11 @@ export default class ResourcesView {
     const grid = this.$('#resourceGrid');
     const badge = this.$('#resCountBadge');
     if (badge) {
-      badge.textContent = `${String(ADMIN_RESOURCES.length).padStart(2, '0')} RESOURCES`;
+      badge.textContent = `${String(this._resources.length).padStart(2, '0')} RESOURCES`;
     }
     if (!grid) return;
 
-    grid.innerHTML = ADMIN_RESOURCES.map((item, idx) => {
+    grid.innerHTML = this._resources.map((item, idx) => {
       const t = HEX_THEMES[item.theme] || HEX_THEMES.reading;
       return `
         <article class="res-box-card"
@@ -185,7 +186,7 @@ export default class ResourcesView {
   }
 
   _openModal(id) {
-    const item = ADMIN_RESOURCES.find(r => r.id === id);
+    const item = this._resources.find(r => String(r.id) === String(id));
     if (!item) return;
 
     const t = HEX_THEMES[item.theme] || HEX_THEMES.reading;
@@ -209,6 +210,36 @@ export default class ResourcesView {
     modal.classList.add('open');
   }
 
+  async _loadBackendResources(signal) {
+    if (!window.HERApi || !window.HERApi.isConfigured() || typeof window.HERApi.listResources !== 'function') return;
+    const themeKeys = Object.keys(HEX_THEMES);
+    try {
+      const rows = await window.HERApi.listResources(signal);
+      if (this._destroyed) return;
+      if (Array.isArray(rows) && rows.length) {
+        this._resources = rows.map((r, idx) => {
+          const iconLower = String(r.icon_name || '').toLowerCase();
+          const matchedTheme = themeKeys.find(k => iconLower.includes(k)) || themeKeys[idx % themeKeys.length];
+          return {
+            id: String(r.id),
+            theme: matchedTheme,
+            title: String(r.name || 'RESOURCE').toUpperCase(),
+            text: r.desc || '',
+            sender: 'HER Club Admin',
+            date: 'Updated',
+            url: r.link || '#'
+          };
+        });
+        this._renderGrid();
+      } else {
+        console.warn('[HER Club] Backend /api/resources returned 0 items — loading dummy resources.');
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      console.warn('[HER Club] Could not fetch /api/resources from backend — loading dummy resources.', err?.message || err);
+    }
+  }
+
   _closeModal() {
     this.$('#resModalBackdrop')?.classList.remove('open');
     this.$('#resDetailModal')?.classList.remove('open');
@@ -224,6 +255,7 @@ export default class ResourcesView {
 
     this.router?.hydrateLinks(this.container);
     this._renderGrid();
+    this._loadBackendResources(signal);
 
     const grid = this.$('#resourceGrid');
     grid?.addEventListener('click', e => {

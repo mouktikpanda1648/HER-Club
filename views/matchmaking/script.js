@@ -207,6 +207,7 @@ export default class MatchmakingView {
     // View state
     this.selectedTags = DEFAULT_STUDENT_TAGS.map(t => ({ ...t }));
     this._professors = [...PROFESSORS];
+    this._myRequestsByPi = new Map();
     this.statusFilter = 'all';
     this.sortMode = 'best-match';
     this.viewMode = 'cards';
@@ -1048,10 +1049,11 @@ export default class MatchmakingView {
     ];
     return {
       id: `pi-${pi.id}`,
+      backendPiId: Number(pi.id),
       initials,
       name,
       dept: pi.institution || 'Research Personnel',
-      vertical: pi.institution || 'HER Club PI',
+      vertical: (Array.isArray(pi.vertical) && pi.vertical.length) ? pi.vertical.join(' · ') : (pi.institution || 'HER Club PI'),
       grad: grads[idx % grads.length],
       glow: glows[idx % glows.length],
       isOpen: Boolean(pi.accepting),
@@ -1071,6 +1073,15 @@ export default class MatchmakingView {
     const signal = this._abortController?.signal;
 
     if (window.HerAuth && typeof window.HerAuth.hasBackendSession === 'function' && window.HerAuth.hasBackendSession()) {
+      if (typeof window.HERApi.listMyPiRequests === 'function') {
+        window.HERApi.listMyPiRequests(signal)
+          .then(reqs => {
+            if (this._destroyed || !Array.isArray(reqs)) return;
+            this._myRequestsByPi = new Map(reqs.map(r => [Number(r.pi_id), r]));
+            this._renderProfessors();
+          })
+          .catch(() => {});
+      }
       try {
         const matched = await window.HERApi.matchPIs({ accepting_only: false, limit: 50 }, signal);
         if (this._destroyed) return;
@@ -1126,11 +1137,18 @@ export default class MatchmakingView {
       `;
     }
 
+    const existingReq = this.activeModalProf.backendPiId
+      ? this._myRequestsByPi.get(Number(this.activeModalProf.backendPiId))
+      : null;
+
     if (pitchSubmitBtn) {
       pitchSubmitBtn.style.setProperty('--g', prof.grad);
-      pitchSubmitBtn.innerHTML = prof.isOpen
-        ? 'Send Internship Pitch <i class="bi bi-send"></i>'
-        : 'Join Lab Waitlist <i class="bi bi-bell"></i>';
+      pitchSubmitBtn.disabled = Boolean(existingReq && existingReq.status === 'pending');
+      pitchSubmitBtn.innerHTML = existingReq
+        ? `Request ${escapeHtml(String(existingReq.status || 'pending').toUpperCase())}`
+        : (prof.isOpen
+          ? 'Send Internship Pitch <i class="bi bi-send"></i>'
+          : 'Join Lab Waitlist <i class="bi bi-bell"></i>');
     }
     if (pitchNoteLabel) {
       pitchNoteLabel.textContent = prof.isOpen
@@ -1151,9 +1169,9 @@ export default class MatchmakingView {
     this._dom.pitchModal?.classList.remove('open');
   }
 
-  _submitPitchRequest() {
+  async _submitPitchRequest() {
     if (!this.activeModalProf) return;
-    const { pitchNoteInput, pitchStatusMsg } = this._dom;
+    const { pitchNoteInput, pitchStatusMsg, pitchSubmitBtn } = this._dom;
     const note = (pitchNoteInput?.value || '').trim();
 
     if (this.activeModalProf.isOpen && !note) {
@@ -1163,6 +1181,40 @@ export default class MatchmakingView {
       }
       pitchNoteInput?.focus();
       return;
+    }
+
+    if (
+      this.activeModalProf.backendPiId &&
+      window.HERApi?.isConfigured?.() &&
+      window.HerAuth?.hasBackendSession?.() &&
+      typeof window.HERApi.createPiRequest === 'function'
+    ) {
+      if (pitchSubmitBtn) pitchSubmitBtn.disabled = true;
+      try {
+        const created = await window.HERApi.createPiRequest({
+          pi_id: Number(this.activeModalProf.backendPiId),
+          request_details: {
+            note,
+            tags: this.selectedTags.map(t => t.name)
+          }
+        }, this._abortController?.signal);
+        if (this._destroyed) return;
+        this._myRequestsByPi.set(Number(this.activeModalProf.backendPiId), created);
+        pitchStatusMsg?.classList.remove('err');
+        if (pitchStatusMsg) {
+          pitchStatusMsg.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> Request submitted to <strong>${escapeHtml(this.activeModalProf.name)}</strong> (Status: <strong>${escapeHtml(created.status || 'pending')}</strong>).`;
+          pitchStatusMsg.classList.add('show');
+        }
+        return;
+      } catch (err) {
+        if (this._destroyed || err?.name === 'AbortError') return;
+        pitchStatusMsg?.classList.add('err', 'show');
+        if (pitchStatusMsg) {
+          pitchStatusMsg.innerHTML = `<i class="bi bi-exclamation-circle-fill me-1"></i> ${escapeHtml(err?.message || 'Could not submit request.')}`;
+        }
+        if (pitchSubmitBtn) pitchSubmitBtn.disabled = false;
+        return;
+      }
     }
 
     pitchStatusMsg?.classList.remove('err');
