@@ -355,16 +355,17 @@
           {
             key: 'domains',
             label: 'Domains',
-            route: '/quantum',
-            href: this._routeHref('/quantum'),
+            route: '',
+            href: '#',
+            noNavigate: true,
             dropdown: domainDropdown
           },
           {
             key: 'channels',
             label: 'Channels',
-            route: '/',
-            href: this._routeHref('/'),
-            scrollTarget: 'channels',
+            route: '',
+            href: '#',
+            noNavigate: true,
             dropdown: channelDropdown
           },
           { key: 'resources', label: 'Resources', route: '/resources', href: this._routeHref('/resources') }
@@ -376,17 +377,17 @@
         {
           key: 'domains',
           label: 'Domains',
-          route: '/',
-          href: this._routeHref('/'),
-          scrollTarget: 'domains',
+          route: '',
+          href: '#',
+          noNavigate: true,
           dropdown: domainDropdown
         },
         {
           key: 'channels',
           label: 'Channels',
-          route: '/',
-          href: this._routeHref('/'),
-          scrollTarget: 'channels',
+          route: '',
+          href: '#',
+          noNavigate: true,
           dropdown: channelDropdown
         },
         homeSectionItem('partners', 'Partners', 'partners'),
@@ -423,9 +424,10 @@
           : '';
 
         const scrollAttr = item.scrollTarget ? ` data-scroll="${escapeHtml(item.scrollTarget)}"` : '';
+        const routeAttr = item.noNavigate ? '' : ` data-route="${escapeHtml(item.route)}"`;
         return `
           <li class="nav-item her-nav-item${hasDropdown ? ' has-dropdown' : ''}">
-            <a class="nav-link${active === item.key ? ' active' : ''}" href="${escapeHtml(item.href)}" data-route="${escapeHtml(item.route)}"${scrollAttr}${hasDropdown ? ' aria-haspopup="true" aria-expanded="false"' : ''}>
+            <a class="nav-link${active === item.key ? ' active' : ''}" href="${escapeHtml(item.href)}"${routeAttr}${scrollAttr}${hasDropdown ? ' aria-haspopup="true" aria-expanded="false"' : ''}>
               <span>${escapeHtml(item.label)}</span>
               ${hasDropdown ? '<i class="bi bi-chevron-down her-nav-caret" aria-hidden="true"></i>' : ''}
             </a>
@@ -617,15 +619,16 @@
 
       this.querySelectorAll('.her-nav-list > .her-nav-item.has-dropdown > .nav-link').forEach(link => {
         link.addEventListener('click', (e) => {
+          e.preventDefault();
           if (global.innerWidth <= 991) {
             const li = link.parentElement;
-            if (li && !li.classList.contains('is-open')) {
-              e.preventDefault();
+            if (li) {
+              const willOpen = !li.classList.contains('is-open');
               this.querySelectorAll('.her-nav-item.is-open').forEach(other => {
                 if (other !== li) other.classList.remove('is-open');
               });
-              li.classList.add('is-open');
-              link.setAttribute('aria-expanded', 'true');
+              li.classList.toggle('is-open', willOpen);
+              link.setAttribute('aria-expanded', String(willOpen));
             }
           }
         });

@@ -162,6 +162,8 @@ export default class ProfileView {
       if (!this._blogFeed) {
         this._blogFeed = new window.BlogFeed(articlesEl, {
           autoLoad: false,
+          limit: 5,
+          pagination: true,
           basePath: this.basePath
         });
       }
@@ -251,18 +253,85 @@ export default class ProfileView {
 
     if (!this._isOwnProfile && requestedId) {
       let foundProfile = null;
-      try {
-        const res = await fetch(`${this.basePath}data/profiles_sample.json`, { cache: 'no-cache' });
-        if (res.ok) {
-          const list = await res.json();
-          if (Array.isArray(list)) {
-            foundProfile = list.find(p =>
-              String(p.student_id || '').toUpperCase() === requestedId ||
-              String(p.id || '').toUpperCase() === requestedId
-            ) || null;
+
+      if (window.HERApi && window.HERApi.isConfigured()) {
+        // 1. Try matching from live backend blogs to resolve real author id, name & tags
+        try {
+          const blogRes = await window.HERApi.listBlogs({ limit: 50 }, this._abortController?.signal);
+          if (this._destroyed) return;
+          const items = Array.isArray(blogRes?.items) ? blogRes.items : [];
+          const matchedBlog = items.find(b => b.author && (
+            String(b.author.student_id || '').toUpperCase() === requestedId ||
+            String(b.author.id || '').toUpperCase() === requestedId
+          ));
+          if (matchedBlog && matchedBlog.author) {
+            const sid = String(matchedBlog.author.student_id || requestedId).toUpperCase();
+            foundProfile = {
+              id: matchedBlog.author.id,
+              name: matchedBlog.author.name || `HER Club Member (${sid})`,
+              email: `${sid.toLowerCase()}@iiit-bh.ac.in`,
+              student_id: sid,
+              desc: 'HER Club student researcher at IIIT Bhubaneswar.',
+              profile_link: [],
+              tags: Array.isArray(matchedBlog.tags) ? [...matchedBlog.tags] : [],
+              verticals: ['HER Club Member']
+            };
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+
+        // 2. If signed in, enrich from GET /api/verticals/{id}/students
+        if (window.HerAuth && window.HerAuth.hasBackendSession && window.HerAuth.hasBackendSession()) {
+          try {
+            const verticals = await window.HERApi.listVerticals(false, this._abortController?.signal);
+            if (this._destroyed) return;
+            for (const v of (Array.isArray(verticals) ? verticals : [])) {
+              const students = await window.HERApi.listVerticalStudents(v.id, this._abortController?.signal);
+              if (this._destroyed) return;
+              const match = (Array.isArray(students) ? students : []).find(s =>
+                String(s.student_id || '').toUpperCase() === requestedId ||
+                String(s.id || '').toUpperCase() === requestedId
+              );
+              if (match) {
+                foundProfile = {
+                  ...(foundProfile || {}),
+                  id: match.id,
+                  name: match.name || foundProfile?.name || `HER Club Member (${requestedId})`,
+                  email: match.email || foundProfile?.email || `${requestedId.toLowerCase()}@iiit-bh.ac.in`,
+                  student_id: match.student_id || requestedId,
+                  desc: foundProfile?.desc || 'HER Club student researcher at IIIT Bhubaneswar.',
+                  profile_link: foundProfile?.profile_link || [],
+                  tags: Array.isArray(match.tags) && match.tags.length ? match.tags : (foundProfile?.tags || []),
+                  verticals: Array.isArray(match.verticals) && match.verticals.length ? match.verticals : (foundProfile?.verticals || ['HER Club Member'])
+                };
+                break;
+              }
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
           }
         }
-      } catch (_) {}
+
+        if (!foundProfile) {
+          console.warn(`[HER Club] Backend has no public GET /api/users/${requestedId} endpoint and no matching vertical/blog record — checking sample profiles.`);
+        }
+      }
+
+      if (!foundProfile) {
+        try {
+          const res = await fetch(`${this.basePath}data/profiles_sample.json`, { cache: 'no-cache' });
+          if (res.ok) {
+            const list = await res.json();
+            if (Array.isArray(list)) {
+              foundProfile = list.find(p =>
+                String(p.student_id || '').toUpperCase() === requestedId ||
+                String(p.id || '').toUpperCase() === requestedId
+              ) || null;
+            }
+          }
+        } catch (_) {}
+      }
 
       if (this._destroyed) return;
 
@@ -398,7 +467,7 @@ export default class ProfileView {
       }
     }, { signal });
 
-    this.$('#editProfileForm')?.addEventListener('submit', e => {
+    this.$('#editProfileForm')?.addEventListener('submit', async e => {
       e.preventDefault();
       if (!this._isOwnProfile) return;
 
@@ -410,19 +479,59 @@ export default class ProfileView {
         if (this.$('#newPortUrl')) this.$('#newPortUrl').value = '';
       }
 
-      this._profileState.name = String(this.$('#inputName')?.value || '').trim();
-      this._profileState.student_id = String(this.$('#inputId')?.value || '').trim().toUpperCase();
-      this._profileState.email = String(this.$('#inputEmail')?.value || '').trim();
-      this._profileState.verticals = String(this.$('#inputVerticals')?.value || '')
+      const nextName = String(this.$('#inputName')?.value || '').trim();
+      const nextStudentId = String(this.$('#inputId')?.value || '').trim().toUpperCase();
+      const nextEmail = String(this.$('#inputEmail')?.value || '').trim();
+      const nextVerticals = String(this.$('#inputVerticals')?.value || '')
         .split(',')
         .map(t => t.trim())
         .filter(Boolean);
-      this._profileState.desc = String(this.$('#inputDesc')?.value || '').trim();
-      this._profileState.tags = String(this.$('#inputTags')?.value || '')
+      const nextDesc = String(this.$('#inputDesc')?.value || '').trim();
+      const nextTags = String(this.$('#inputTags')?.value || '')
         .split(',')
         .map(t => t.trim())
         .filter(Boolean);
-      this._profileState.profile_link = this._draftLinks.map(item => ({ name: item.name, link: item.link }));
+      const normalizedLinks = this._draftLinks
+        .map(item => {
+          const n = String(item.name || '').trim();
+          let l = String(item.link || '').trim();
+          if (l && !/^https?:\/\//i.test(l)) l = `https://${l}`;
+          return { name: n, link: l };
+        })
+        .filter(item => item.name && item.link);
+
+      const editForm = this.$('#editProfileForm');
+      const submitBtn = editForm?.querySelector('button[type="submit"]');
+      let backendUpdated = null;
+
+      if (window.HERApi && window.HERApi.isConfigured() && window.HerAuth && window.HerAuth.hasBackendSession && window.HerAuth.hasBackendSession()) {
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          backendUpdated = await window.HERApi.updateMe({
+            name: nextName || undefined,
+            desc: nextDesc || null,
+            verticals: nextVerticals.length ? nextVerticals : null,
+            tags: nextTags.length ? nextTags : null,
+            profile_link: normalizedLinks.length ? normalizedLinks : null
+          }, signal);
+          if (this._destroyed) return;
+        } catch (err) {
+          if (this._destroyed || err?.name === 'AbortError') return;
+          window.alert((err && err.message) || 'Could not update profile on backend.');
+          if (submitBtn) submitBtn.disabled = false;
+          return;
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
+      }
+
+      this._profileState.name = backendUpdated?.name ?? nextName;
+      this._profileState.student_id = backendUpdated?.student_id ?? nextStudentId;
+      this._profileState.email = backendUpdated?.email ?? nextEmail;
+      this._profileState.verticals = Array.isArray(backendUpdated?.verticals) ? backendUpdated.verticals : nextVerticals;
+      this._profileState.desc = backendUpdated?.desc ?? nextDesc;
+      this._profileState.tags = Array.isArray(backendUpdated?.tags) ? backendUpdated.tags : nextTags;
+      this._profileState.profile_link = Array.isArray(backendUpdated?.profile_link) ? backendUpdated.profile_link : normalizedLinks;
 
       this._renderProfile();
       this._closeEditModal();
@@ -431,6 +540,7 @@ export default class ProfileView {
       if (authUser && window.HerAuth && typeof window.HerAuth.login === 'function') {
         window.HerAuth.login({
           ...authUser,
+          ...(backendUpdated && typeof backendUpdated === 'object' ? backendUpdated : {}),
           name: this._profileState.name,
           student_id: this._profileState.student_id,
           email: this._profileState.email,

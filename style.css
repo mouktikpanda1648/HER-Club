@@ -332,7 +332,7 @@ a{color:inherit}
   gap: 2.8rem;
   width: max-content;
   animation: annScroll 34s linear infinite;
-  font-size: 0.76rem;
+  font-size: 0.88rem;
   font-weight: 500;
 }
 
@@ -352,7 +352,7 @@ a{color:inherit}
 
 .ann-item-title {
   font-weight: 700;
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   letter-spacing: 0.04em;
   color: var(--ink);
   text-transform: uppercase;
@@ -372,9 +372,9 @@ a{color:inherit}
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 0.66rem;
+  font-size: 0.76rem;
   font-weight: 600;
-  padding: 0.08rem 0.45rem;
+  padding: 0.1rem 0.48rem;
   border: 1px solid var(--line);
   background: var(--tint);
   color: var(--muted);
@@ -434,24 +434,27 @@ a{color:inherit}
 }
 
 .announcement-drawer-title {
-  font-size: 0.78rem;
+  font-size: 0.92rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
 
 .announcement-drawer-hint {
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   color: var(--muted);
 }
 
 .announcement-list {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0 0.35rem 0 0;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 0.75rem;
+  max-height: 290px;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .announcement-list li {
@@ -493,7 +496,7 @@ a{color:inherit}
 .announcement-item-title {
   margin: 0;
   font-family: var(--mono);
-  font-size: 0.82rem;
+  font-size: 0.96rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--ink);
@@ -503,9 +506,9 @@ a{color:inherit}
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.68rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  padding: 0.14rem 0.5rem;
+  padding: 0.16rem 0.55rem;
   border: 1px solid var(--line);
   background: var(--tint);
   color: var(--muted);
@@ -514,8 +517,8 @@ a{color:inherit}
 
 .announcement-item-desc {
   margin: 0;
-  font-size: 0.78rem;
-  line-height: 1.55;
+  font-size: 0.9rem;
+  line-height: 1.58;
   color: var(--muted);
 }
 
@@ -1549,6 +1552,7 @@ a{color:inherit}
   }
   .announcement-list {
     grid-template-columns: 1fr;
+    max-height: 380px;
   }
   .person-col {
     flex: 0 0 min(295px, 76vw);
@@ -1570,7 +1574,7 @@ a{color:inherit}
 @media (max-width:575.98px){
   .brand{font-size:1.38rem;gap:0.35rem}
   .nav-iiit-logo{height:28px;width:28px}
-  .announcement-label{padding:0.14rem 0.42rem;font-size:0.62rem;letter-spacing:0.06em}
+  .announcement-label{padding:0.16rem 0.48rem;font-size:0.7rem;letter-spacing:0.06em}
   .perk-tabs{grid-template-columns:repeat(2,1fr);gap:.55rem}
   .perk-tab{padding:0.7rem 0.35rem;font-size:0.8rem}
   .perk-arrow{width:32px;font-size:1.6rem;height:96px}

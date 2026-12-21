@@ -509,7 +509,7 @@ export default class LoginView {
       }
     }, { signal });
 
-    form?.addEventListener('submit', e => {
+    form?.addEventListener('submit', async e => {
       e.preventDefault();
       errorBox?.classList.remove('is-visible');
 
@@ -551,8 +551,17 @@ export default class LoginView {
         return;
       }
 
+      const normalizedLinks = this._draftLinks
+        .map(item => {
+          const n = String(item.name || '').trim();
+          let l = String(item.link || '').trim();
+          if (l && !/^https?:\/\//i.test(l)) l = `https://${l}`;
+          return { name: n, link: l };
+        })
+        .filter(item => item.name && item.link);
+
       const existingUser = window.HerAuth && window.HerAuth.getUser ? window.HerAuth.getUser() : null;
-      const payload = {
+      let payload = {
         ...(existingUser && typeof existingUser === 'object' ? existingUser : {}),
         id: (existingUser && existingUser.id) || ('usr_' + studentId.toLowerCase()),
         name,
@@ -562,8 +571,36 @@ export default class LoginView {
         tags,
         desc,
         bio: desc,
-        profile_link: this._draftLinks.map(item => ({ name: item.name, link: item.link }))
+        profile_link: normalizedLinks
       };
+
+      const submitBtn = form.querySelector('button[type="submit"]');
+      if (window.HERApi && window.HERApi.isConfigured() && window.HerAuth && window.HerAuth.hasBackendSession && window.HerAuth.hasBackendSession()) {
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          const updated = await window.HERApi.updateMe({
+            name,
+            desc: desc || null,
+            verticals: verticals.length ? verticals : null,
+            tags: tags.length ? tags : null,
+            profile_link: normalizedLinks.length ? normalizedLinks : null
+          }, signal);
+          if (this._destroyed) return;
+          if (updated && typeof updated === 'object') {
+            payload = { ...updated, provider: 'google-backend' };
+          }
+        } catch (err) {
+          if (this._destroyed || err?.name === 'AbortError') return;
+          if (errorBox) {
+            errorBox.textContent = (err && err.message) || 'Could not save profile to backend.';
+            errorBox.classList.add('is-visible');
+          }
+          if (submitBtn) submitBtn.disabled = false;
+          return;
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
+      }
 
       this._needsOnboarding = false;
       this._saveOnboarding(payload);

@@ -481,6 +481,7 @@
             const data = await resp.json();
             items = Array.isArray(data) ? data : (Array.isArray(data.blogs) ? data.blogs : (Array.isArray(data.items) ? data.items : []));
             hasMore = Boolean(
+              data.has_next ??
               data.has_more ??
               data.hasMore ??
               (typeof data.total_pages === 'number' ? this.state.page < data.total_pages : items.length >= this.state.limit)

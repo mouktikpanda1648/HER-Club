@@ -240,28 +240,16 @@ export default class BlogView {
     }
 
     if (recentList) {
-      const cards = blog.recentArticles || [];
       if (window.BlogFeed) {
         if (!this._blogFeed) {
           this._blogFeed = new window.BlogFeed(recentList, {
             autoLoad: false,
-            limit: 3,
+            limit: 5,
+            pagination: true,
             basePath: this.basePath
           });
         }
-        const normalized = cards.map(item => {
-          const cleanUrl = this._cleanInternalRoute(item.url);
-          const idMatch = cleanUrl.match(/\/blog\/([^/?#]+)/i);
-          return {
-            id: idMatch ? decodeURIComponent(idMatch[1]) : (item.id || item.slug || ''),
-            title: item.title || 'Untitled Article',
-            image: item.image || (Array.isArray(item.images) && item.images[0]) || '',
-            author: { name: item.author || 'HER Club' },
-            created_at: item.date || item.created_at || '',
-            tags: Array.isArray(item.tags) ? item.tags : []
-          };
-        });
-        this._blogFeed.renderItems(normalized, false);
+        this._blogFeed.load({ page: 1, limit: 5 });
       }
     }
 
