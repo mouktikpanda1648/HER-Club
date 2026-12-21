@@ -3,6 +3,7 @@
    Mounts the stateless editor engine with full destroy() lifecycle cleanup.
    ========================================================================== */
 import { mountViewStyles } from '../../lib/view-styles.js';
+import { mountTagPicker } from '../../lib/tag-picker.js';
 
 export default class BlogEditorView {
   constructor({ basePath = '/', container = null, route = '/blog-editor', router = null } = {}) {
@@ -13,6 +14,7 @@ export default class BlogEditorView {
 
     this._unmountStyles = null;
     this._studioInstance = null;
+    this._tagPicker = null;
     this._abortController = null;
     this._editingBlogId = null;
     this._pendingPublish = null;
@@ -74,6 +76,17 @@ export default class BlogEditorView {
       });
     }
 
+    const initialEditorTags = (window.HERBlogStudio && typeof window.HERBlogStudio.getPayload === 'function')
+      ? (window.HERBlogStudio.getPayload().tags || [])
+      : [];
+    this._tagPicker = mountTagPicker(this.container?.querySelector('#blogTagPicker'), {
+      signal,
+      initialTags: initialEditorTags,
+      onChange: (nextTags) => {
+        window.HERBlogStudio?.setTags?.(nextTags);
+      }
+    });
+
     // Load blog draft if navigated from "Edit" on a published blog
     try {
       const rawDraft = sessionStorage.getItem('herclub_edit_blog_draft');
@@ -83,6 +96,7 @@ export default class BlogEditorView {
         if (draft && typeof draft === 'object') {
           this._editingBlogId = draft.id || null;
           window.HERBlogStudio.setPayload(draft);
+          this._tagPicker?.setTags(draft.tags || []);
           this._showToast(`Loaded "${draft.title || 'Article'}" for editing.`);
         }
       }

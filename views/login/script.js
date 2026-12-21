@@ -3,6 +3,7 @@
    Step 1: Google OAuth selection -> Step 2: Create Profile matching Edit Profile
    ========================================================================== */
 import { mountViewStyles } from '../../lib/view-styles.js';
+import { mountTagPicker, mountVerticalPicker } from '../../lib/tag-picker.js';
 
 const IIIT_ROLL_EMAIL_RE = /^([a-zA-Z]\d{6})@iiit-bh\.ac\.in$/i;
 
@@ -27,6 +28,8 @@ export default class LoginView {
     this._googleLinked = false;
     this._needsOnboarding = false;
     this._draftLinks = [];
+    this._verticalPicker = null;
+    this._tagPicker = null;
     this._knownProfiles = null;
     this._destroyed = false;
   }
@@ -76,9 +79,7 @@ export default class LoginView {
     const inputStudentId = this.$('#inputStudentId');
     const studentIdHint = this.$('#studentIdHint');
     const inputEmail = this.$('#inputEmail');
-    const inputVerticals = this.$('#inputVerticals');
     const inputDesc = this.$('#inputDesc');
-    const inputTags = this.$('#inputTags');
 
     const cleanEmail = String(email || '').trim().toLowerCase();
     const cleanName = String(displayName || '').trim();
@@ -105,27 +106,34 @@ export default class LoginView {
       }
     }
 
-    const profiles = await this._loadKnownProfiles();
-    if (this._destroyed) return;
-    const matched = backendUser || profiles.find(p =>
-      String(p.email || '').toLowerCase() === cleanEmail ||
-      (derivedRoll && String(p.student_id || '').toUpperCase() === derivedRoll)
-    );
+    let matched = backendUser;
+    if (!matched) {
+      const profiles = await this._loadKnownProfiles();
+      if (this._destroyed) return;
+      matched = profiles.find(p =>
+        String(p.email || '').toLowerCase() === cleanEmail ||
+        (derivedRoll && String(p.student_id || '').toUpperCase() === derivedRoll)
+      );
+    }
 
     if (matched) {
-      if (inputVerticals && Array.isArray(matched.verticals)) {
-        inputVerticals.value = matched.verticals.join(', ');
+      if (this._verticalPicker && Array.isArray(matched.verticals)) {
+        this._verticalPicker.setVerticals(matched.verticals);
+        this._tagPicker?.setVerticalIds(this._verticalPicker.getVerticalIds());
       }
-      if (inputDesc && (matched.desc || matched.description)) {
-        inputDesc.value = matched.desc || matched.description;
+      if (inputDesc) {
+        inputDesc.value = matched.desc || matched.description || '';
       }
-      if (inputTags && Array.isArray(matched.tags)) {
-        inputTags.value = matched.tags.join(', ');
+      if (this._tagPicker && Array.isArray(matched.tags)) {
+        this._tagPicker.setTags(matched.tags);
       }
       this._draftLinks = Array.isArray(matched.profile_link)
         ? matched.profile_link.map(l => ({ name: String(l.name || l.label || ''), link: String(l.link || l.url || '') })).filter(l => l.name && l.link)
         : [];
     } else {
+      this._verticalPicker?.setVerticals([]);
+      this._tagPicker?.setTags([]);
+      if (inputDesc) inputDesc.value = '';
       this._draftLinks = [];
     }
 
@@ -142,24 +150,8 @@ export default class LoginView {
     const sessionMeta = this.$('#sessionMeta');
 
     if (user && !this._needsOnboarding) {
-      if (heading) heading.textContent = 'Signed In';
-      if (sub) sub.textContent = 'Your session is active. All member portals are unlocked in the navbar.';
-      stepGoogle?.classList.add('is-hidden');
-      form?.classList.add('is-hidden');
-      sessionCard?.classList.add('is-visible');
-      if (sessionMeta) {
-        const hasJwt = Boolean(window.HerAuth && window.HerAuth.hasBackendSession && window.HerAuth.hasBackendSession());
-        const sessionLabel = hasJwt
-          ? '<span style="color:#10b981;font-weight:700;">Backend JWT Active</span>'
-          : '<span style="color:#d97706;font-weight:700;">Offline Demo Session (No Backend JWT)</span>';
-        sessionMeta.innerHTML =
-          `<div><strong>Name:</strong> ${escapeHtml(user.name)}</div>` +
-          `<div><strong>Student ID:</strong> ${escapeHtml(user.student_id)}</div>` +
-          `<div><strong>Email:</strong> ${escapeHtml(user.email)}</div>` +
-          `<div><strong>Auth:</strong> ${sessionLabel}</div>` +
-          `<div><strong>Verticals:</strong> ${escapeHtml((user.verticals || []).join(', ') || 'HER Club Member')}</div>`;
-      }
-      this._refreshBackendSyncStatus();
+      this.router?.navigate('/profile', true);
+      return;
     } else if (this._googleLinked) {
       if (heading) heading.textContent = 'Create Student Profile';
       if (sub) sub.textContent = 'Step 2: Complete your HER Club profile details. Fields extracted from your Google mail are locked.';
@@ -271,46 +263,6 @@ export default class LoginView {
     return Boolean(window.google?.accounts?.id);
   }
 
-  _getOnboardedStorageKey(user) {
-    const id = String(user?.email || user?.student_id || user?.id || '').trim().toLowerCase();
-    return id ? `herclub_onboarded_${id}` : '';
-  }
-
-  _readSavedOnboarding(user) {
-    const key = this._getOnboardedStorageKey(user);
-    if (!key) return null;
-    try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : null;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  _saveOnboarding(payload) {
-    const key = this._getOnboardedStorageKey(payload);
-    if (!key) return;
-    try {
-      localStorage.setItem(key, JSON.stringify({
-        name: payload.name,
-        verticals: payload.verticals,
-        tags: payload.tags,
-        desc: payload.desc,
-        profile_link: payload.profile_link
-      }));
-    } catch (_) {}
-  }
-
-  _isNewSignupUser(user) {
-    const raw = String(user?.created_at || '').trim();
-    if (!raw) return true;
-    const hasTz = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw);
-    const createdMs = Date.parse(hasTz ? raw : `${raw}Z`);
-    if (Number.isNaN(createdMs)) return true;
-    // Backend sets created_at in UTC on initial row creation; > 90s means existing account
-    return Math.abs(Date.now() - createdMs) < 90_000;
-  }
-
   async _handleGoogleCredential(idToken) {
     const googleAuthErr = this.$('#googleAuthError');
     const googleBadgeText = this.$('#googleConnectedText');
@@ -319,27 +271,14 @@ export default class LoginView {
       const user = await window.HerAuth.loginWithGoogleToken(idToken);
       if (this._destroyed) return;
 
-      const savedLocal = this._readSavedOnboarding(user);
       const hasBackendDetails = Boolean(
         user &&
-        String(user.desc || user.description || '').trim() &&
-        Array.isArray(user.verticals) &&
-        user.verticals.length
+        (String(user.desc || user.description || '').trim() ||
+         (Array.isArray(user.verticals) && user.verticals.length))
       );
       const isNewAccount = this._isNewSignupUser(user);
 
-      if (!hasBackendDetails && savedLocal) {
-        window.HerAuth.login({
-          ...user,
-          name: savedLocal.name || user.name,
-          verticals: Array.isArray(savedLocal.verticals) && savedLocal.verticals.length ? savedLocal.verticals : user.verticals,
-          tags: Array.isArray(savedLocal.tags) && savedLocal.tags.length ? savedLocal.tags : user.tags,
-          desc: savedLocal.desc || user.desc,
-          bio: savedLocal.desc || user.bio,
-          profile_link: Array.isArray(savedLocal.profile_link) && savedLocal.profile_link.length ? savedLocal.profile_link : user.profile_link
-        });
-        this._needsOnboarding = false;
-      } else if (!hasBackendDetails && isNewAccount) {
+      if (!hasBackendDetails && isNewAccount) {
         this._needsOnboarding = true;
         this._googleLinked = true;
         await this._applyGoogleAccount(user?.email || '', user?.name || '', user);
@@ -347,11 +286,11 @@ export default class LoginView {
         if (googleBadgeText && user?.email) {
           googleBadgeText.textContent = `Connected as ${user.email}`;
         }
+        this._renderSessionState();
       } else {
-        if (hasBackendDetails) this._saveOnboarding(user);
         this._needsOnboarding = false;
+        this.router?.navigate('/profile', true);
       }
-      this._renderSessionState();
     } catch (err) {
       if (!this._destroyed && googleAuthErr) {
         googleAuthErr.textContent = (err && err.message) || 'Backend authentication failed.';
@@ -487,14 +426,44 @@ export default class LoginView {
       this._renderSessionState();
     }, { signal });
 
+    const existingSession = window.HerAuth && window.HerAuth.getUser ? window.HerAuth.getUser() : null;
+    if (existingSession && !this._needsOnboarding) {
+      this.router?.navigate('/profile', false);
+      return;
+    }
+
+    this._tagPicker = mountTagPicker(this.$('#loginTagPicker'), {
+      signal,
+      initialTags: []
+    });
+    this._verticalPicker = mountVerticalPicker(this.$('#loginVerticalPicker'), {
+      signal,
+      initialVerticals: [],
+      onChange: (_verts, vertIds) => {
+        this._tagPicker?.setVerticalIds(vertIds);
+      }
+    });
+
+    const portLabelSelect = this.$('#newPortLabelSelect');
+    const portLabelCustom = this.$('#newPortLabelCustom');
+    const resolvePortLabel = () => {
+      const sel = String(portLabelSelect?.value || '').trim();
+      return sel === '__custom__' ? String(portLabelCustom?.value || '').trim() : sel;
+    };
+    portLabelSelect?.addEventListener('change', () => {
+      if (!portLabelCustom) return;
+      const isCustom = portLabelSelect.value === '__custom__';
+      portLabelCustom.style.display = isCustom ? 'block' : 'none';
+      if (isCustom) portLabelCustom.focus();
+    }, { signal });
+
     addPortBtn?.addEventListener('click', () => {
-      const labelEl = this.$('#newPortLabel');
       const urlEl = this.$('#newPortUrl');
-      const name = String(labelEl?.value || '').trim();
+      const name = resolvePortLabel();
       const link = String(urlEl?.value || '').trim();
       if (!name || !link) return;
       this._draftLinks.push({ name, link });
-      if (labelEl) labelEl.value = '';
+      if (portLabelCustom) portLabelCustom.value = '';
       if (urlEl) urlEl.value = '';
       this._renderPortfolioList();
     }, { signal });
@@ -516,22 +485,16 @@ export default class LoginView {
       const name = String(this.$('#inputName')?.value || '').trim();
       const studentId = String(this.$('#inputStudentId')?.value || '').trim().toUpperCase();
       const email = String(this.$('#inputEmail')?.value || '').trim();
-      const verticals = String(this.$('#inputVerticals')?.value || '')
-        .split(',')
-        .map(s => s.trim())
-        .filter(Boolean);
+      const verticals = this._verticalPicker ? this._verticalPicker.getVerticals() : [];
       const desc = String(this.$('#inputDesc')?.value || '').trim();
-      const tags = String(this.$('#inputTags')?.value || '')
-        .split(',')
-        .map(s => s.trim())
-        .filter(Boolean);
+      const tags = this._tagPicker ? this._tagPicker.getTags() : [];
 
       // Flush any unsaved inline link input automatically if both filled
-      const pendingLabel = String(this.$('#newPortLabel')?.value || '').trim();
+      const pendingLabel = resolvePortLabel();
       const pendingUrl = String(this.$('#newPortUrl')?.value || '').trim();
       if (pendingLabel && pendingUrl) {
         this._draftLinks.push({ name: pendingLabel, link: pendingUrl });
-        if (this.$('#newPortLabel')) this.$('#newPortLabel').value = '';
+        if (portLabelCustom) portLabelCustom.value = '';
         if (this.$('#newPortUrl')) this.$('#newPortUrl').value = '';
       }
 
@@ -603,7 +566,6 @@ export default class LoginView {
       }
 
       this._needsOnboarding = false;
-      this._saveOnboarding(payload);
       if (window.HerAuth && typeof window.HerAuth.login === 'function') {
         window.HerAuth.login(payload);
       }

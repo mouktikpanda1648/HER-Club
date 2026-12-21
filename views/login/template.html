@@ -69,20 +69,20 @@
           </div>
 
           <div class="form-field">
-            <label for="inputVerticals">Verticals / Designation</label>
-            <input id="inputVerticals" name="verticals" type="text" placeholder="e.g. Research Lead, Quantum &amp; AI" value="Research Lead, Quantum &amp; AI" required />
-            <span class="form-hint">Separate with commas</span>
+            <label>Verticals</label>
+            <div id="loginVerticalPicker"></div>
+            <span class="form-hint">Choose 1 or more HER Club verticals</span>
           </div>
 
           <div class="form-field full">
             <label for="inputDesc">Bio</label>
-            <textarea id="inputDesc" name="desc" rows="3" placeholder="Write about yourself, your research interests, or collaborations..." required>Undergraduate researcher investigating quantum-resilient communication protocols and low-light computer vision at IIIT Bhubaneswar.</textarea>
+            <textarea id="inputDesc" name="desc" rows="3" placeholder="Write about yourself, your research interests, or collaborations..." required></textarea>
           </div>
 
           <div class="form-field full">
-            <label for="inputTags">Research &amp; Focus Tags</label>
-            <input id="inputTags" name="tags" type="text" placeholder="e.g. Quantum Simulation, Computer Vision, Post-Quantum Crypto" value="Quantum Simulation, Computer Vision, Post-Quantum Crypto" />
-            <span class="form-hint">Separate tags with commas</span>
+            <label>Research &amp; Focus Tags</label>
+            <div id="loginTagPicker"></div>
+            <span class="form-hint">Search existing tags or type a custom tag and press Enter</span>
           </div>
 
           <div class="form-field full">
@@ -92,8 +92,19 @@
             <div class="login-portfolio-panel" style="margin-top:0.25rem;">
               <div class="form-grid">
                 <div class="form-field">
-                  <label for="newPortLabel">Link Label</label>
-                  <input id="newPortLabel" type="text" placeholder="e.g. GitHub, Personal Site" />
+                  <label for="newPortLabelSelect">Link Name</label>
+                  <select id="newPortLabelSelect" aria-label="Choose portfolio link name">
+                    <option value="GitHub">GitHub</option>
+                    <option value="LinkedIn">LinkedIn</option>
+                    <option value="Google Scholar">Google Scholar</option>
+                    <option value="ORCID">ORCID</option>
+                    <option value="Portfolio">Portfolio</option>
+                    <option value="Codeforces">Codeforces</option>
+                    <option value="LeetCode">LeetCode</option>
+                    <option value="X / Twitter">X / Twitter</option>
+                    <option value="__custom__">Custom...</option>
+                  </select>
+                  <input id="newPortLabelCustom" type="text" placeholder="Enter custom link name" style="display:none;margin-top:0.4rem;" />
                 </div>
                 <div class="form-field">
                   <label for="newPortUrl">URL</label>

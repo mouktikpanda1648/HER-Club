@@ -146,9 +146,9 @@
           <span class="field-hint">Linked from Google Sign-In</span>
         </div>
         <div class="field-group">
-          <label for="inputVerticals">Verticals / Designation</label>
-          <input type="text" id="inputVerticals" placeholder="e.g. Research Lead, AI &amp; Vision" required />
-          <span class="field-hint">Separate with commas</span>
+          <label>Verticals</label>
+          <div id="editVerticalPicker"></div>
+          <span class="field-hint">Choose 1 or more HER Club verticals</span>
         </div>
       </div>
     </div>
@@ -165,9 +165,9 @@
       </div>
 
       <div class="field-group">
-        <label for="inputTags">Research &amp; Focus Tags</label>
-        <input type="text" id="inputTags" placeholder="e.g. Quantum Simulation, Computer Vision" />
-        <span class="field-hint">Separate tags with commas</span>
+        <label>Research &amp; Focus Tags</label>
+        <div id="editTagPicker"></div>
+        <span class="field-hint">Search existing tags or type a custom tag and press Enter</span>
       </div>
 
       <div class="field-group" style="margin-top:0.5rem;">
@@ -177,8 +177,19 @@
         <div class="add-panel" style="margin-top:0.25rem;">
           <div class="form-row-2">
             <div class="field-group">
-              <label for="newPortLabel">Link Label</label>
-              <input type="text" id="newPortLabel" placeholder="e.g. GitHub, Personal Site" />
+              <label for="newPortLabelSelect">Link Name</label>
+              <select id="newPortLabelSelect" aria-label="Choose portfolio link name">
+                <option value="GitHub">GitHub</option>
+                <option value="LinkedIn">LinkedIn</option>
+                <option value="Google Scholar">Google Scholar</option>
+                <option value="ORCID">ORCID</option>
+                <option value="Portfolio">Portfolio</option>
+                <option value="Codeforces">Codeforces</option>
+                <option value="LeetCode">LeetCode</option>
+                <option value="X / Twitter">X / Twitter</option>
+                <option value="__custom__">Custom...</option>
+              </select>
+              <input type="text" id="newPortLabelCustom" placeholder="Enter custom link name" style="display:none;margin-top:0.4rem;" />
             </div>
             <div class="field-group">
               <label for="newPortUrl">URL</label>

@@ -4,6 +4,7 @@
    Hides owner actions (Write New Blog, Edit Profile, Logout) on other profiles.
    ========================================================================== */
 import { mountViewStyles } from '../../lib/view-styles.js';
+import { mountTagPicker, mountVerticalPicker } from '../../lib/tag-picker.js';
 
 const IIIT_ROLL_EMAIL_RE = /^([a-zA-Z]\d{6})@iiit-bh\.ac\.in$/i;
 
@@ -49,7 +50,7 @@ function parseStudentID(studentId) {
     2: 'Electronics & Telecomm. Engg.',
     3: 'Electrical & Electronics Engg.',
     4: 'Information Technology',
-    5: 'Civil Engg.'
+    5: 'Computer Engg.'
   };
   const match = String(studentId).trim().toUpperCase().match(/^([a-zA-Z])(\d)(\d{2})(\d{3})$/);
   if (!match) return null;
@@ -77,6 +78,8 @@ export default class ProfileView {
     this._blogFeed = null;
     this._profileState = {};
     this._draftLinks = [];
+    this._verticalPicker = null;
+    this._tagPicker = null;
     this._isOwnProfile = true;
     this._destroyed = false;
   }
@@ -194,9 +197,7 @@ export default class ProfileView {
     const inputName = this.$('#inputName');
     const inputId = this.$('#inputId');
     const inputEmail = this.$('#inputEmail');
-    const inputVerticals = this.$('#inputVerticals');
     const inputDesc = this.$('#inputDesc');
-    const inputTags = this.$('#inputTags');
     const idHint = this.$('#editStudentIdHint');
 
     const cleanEmail = String(this._profileState.email || '').trim().toLowerCase();
@@ -218,9 +219,10 @@ export default class ProfileView {
         if (idHint) idHint.textContent = 'Format: e.g. B126116';
       }
     }
-    if (inputVerticals) inputVerticals.value = (this._profileState.verticals || []).join(', ');
+    this._verticalPicker?.setVerticals(this._profileState.verticals || []);
     if (inputDesc) inputDesc.value = this._profileState.desc || '';
-    if (inputTags) inputTags.value = (this._profileState.tags || []).join(', ');
+    this._tagPicker?.setVerticalIds(this._verticalPicker ? this._verticalPicker.getVerticalIds() : []);
+    this._tagPicker?.setTags(this._profileState.tags || []);
 
     this._draftLinks = (this._profileState.profile_link || []).map(p => ({ ...p }));
     this._renderModalPortfolioList();
@@ -445,14 +447,38 @@ export default class ProfileView {
       this.router?.navigate('/', true);
     }, { signal });
 
+    this._tagPicker = mountTagPicker(this.$('#editTagPicker'), {
+      signal,
+      initialTags: []
+    });
+    this._verticalPicker = mountVerticalPicker(this.$('#editVerticalPicker'), {
+      signal,
+      initialVerticals: [],
+      onChange: (_verts, vertIds) => {
+        this._tagPicker?.setVerticalIds(vertIds);
+      }
+    });
+
+    const portLabelSelect = this.$('#newPortLabelSelect');
+    const portLabelCustom = this.$('#newPortLabelCustom');
+    const resolvePortLabel = () => {
+      const sel = String(portLabelSelect?.value || '').trim();
+      return sel === '__custom__' ? String(portLabelCustom?.value || '').trim() : sel;
+    };
+    portLabelSelect?.addEventListener('change', () => {
+      if (!portLabelCustom) return;
+      const isCustom = portLabelSelect.value === '__custom__';
+      portLabelCustom.style.display = isCustom ? 'block' : 'none';
+      if (isCustom) portLabelCustom.focus();
+    }, { signal });
+
     this.$('#btnAddPortLink')?.addEventListener('click', () => {
-      const labelEl = this.$('#newPortLabel');
       const urlEl = this.$('#newPortUrl');
-      const name = String(labelEl?.value || '').trim();
+      const name = resolvePortLabel();
       const link = String(urlEl?.value || '').trim();
       if (!name || !link) return;
       this._draftLinks.push({ name, link });
-      if (labelEl) labelEl.value = '';
+      if (portLabelCustom) portLabelCustom.value = '';
       if (urlEl) urlEl.value = '';
       this._renderModalPortfolioList();
     }, { signal });
@@ -471,26 +497,20 @@ export default class ProfileView {
       e.preventDefault();
       if (!this._isOwnProfile) return;
 
-      const pendingLabel = String(this.$('#newPortLabel')?.value || '').trim();
+      const pendingLabel = resolvePortLabel();
       const pendingUrl = String(this.$('#newPortUrl')?.value || '').trim();
       if (pendingLabel && pendingUrl) {
         this._draftLinks.push({ name: pendingLabel, link: pendingUrl });
-        if (this.$('#newPortLabel')) this.$('#newPortLabel').value = '';
+        if (portLabelCustom) portLabelCustom.value = '';
         if (this.$('#newPortUrl')) this.$('#newPortUrl').value = '';
       }
 
       const nextName = String(this.$('#inputName')?.value || '').trim();
       const nextStudentId = String(this.$('#inputId')?.value || '').trim().toUpperCase();
       const nextEmail = String(this.$('#inputEmail')?.value || '').trim();
-      const nextVerticals = String(this.$('#inputVerticals')?.value || '')
-        .split(',')
-        .map(t => t.trim())
-        .filter(Boolean);
+      const nextVerticals = this._verticalPicker ? this._verticalPicker.getVerticals() : [];
       const nextDesc = String(this.$('#inputDesc')?.value || '').trim();
-      const nextTags = String(this.$('#inputTags')?.value || '')
-        .split(',')
-        .map(t => t.trim())
-        .filter(Boolean);
+      const nextTags = this._tagPicker ? this._tagPicker.getTags() : [];
       const normalizedLinks = this._draftLinks
         .map(item => {
           const n = String(item.name || '').trim();

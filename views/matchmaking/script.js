@@ -620,6 +620,14 @@ export default class MatchmakingView {
         : { name: clean, official: false, vertical: 'Custom' }
     );
 
+    if (!officialMatch && window.HERApi?.isConfigured?.() && window.HerAuth?.hasBackendSession?.()) {
+      window.HERApi.createTag({ name: clean, vertical_ids: [] }, this._abortController?.signal)
+        .catch(err => {
+          if (err && (err.name === 'AbortError' || err.status === 409)) return;
+          console.warn(`[HER Club] Could not persist custom tag "${clean}" to /api/tags:`, err?.message || err);
+        });
+    }
+
     if (searchInput) searchInput.value = '';
     if (extSearchInput) extSearchInput.value = '';
     this.highlightedIndex = -1;
