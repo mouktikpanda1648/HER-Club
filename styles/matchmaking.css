@@ -467,7 +467,7 @@
 }
 
 .dropdown-option.is-custom {
-  border-left-color: #d9468f;
+  border-left-color: var(--ink);
 }
 
 .dropdown-option:last-child {
@@ -534,12 +534,6 @@
   white-space: nowrap;
   flex-shrink: 0;
   transition: opacity 0.16s ease, transform 0.16s ease;
-}
-
-.tag-toggle-chip.is-custom {
-  background: var(--g-r);
-  color: #ffffff;
-  border-color: var(--line);
 }
 
 .tag-toggle-chip:hover {

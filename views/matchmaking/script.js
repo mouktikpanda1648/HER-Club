@@ -1094,6 +1094,34 @@ export default class MatchmakingView {
     if (!window.HERApi || !window.HERApi.isConfigured()) return;
     const signal = this._abortController?.signal;
 
+    if (typeof window.HERApi.listTags === 'function') {
+      window.HERApi.listTags(undefined, signal)
+        .then(rows => {
+          if (this._destroyed || !Array.isArray(rows) || !rows.length) return;
+          let added = false;
+          rows.forEach(r => {
+            const name = String(r?.name || r || '').trim();
+            if (!name) return;
+            const key = name.toLowerCase();
+            if (!OFFICIAL_LOOKUP.has(key)) {
+              const entry = { name, vertical: 'Backend', trending: false };
+              OFFICIAL_TAGS.push(entry);
+              OFFICIAL_LOOKUP.set(key, entry);
+              added = true;
+            }
+          });
+          if (added) {
+            this._renderExtensionContent();
+            this._renderQuickTrending();
+          }
+        })
+        .catch(err => {
+          if (err && err.name !== 'AbortError') {
+            console.warn('[HER Club] Could not fetch /api/tags for Matchmaking:', err?.message || err);
+          }
+        });
+    }
+
     if (window.HerAuth && typeof window.HerAuth.hasBackendSession === 'function' && window.HerAuth.hasBackendSession()) {
       if (typeof window.HERApi.listMyPiRequests === 'function') {
         window.HERApi.listMyPiRequests(signal)
