@@ -4,6 +4,7 @@
    data/blog_sample.json, clean author links (/profile/:id), and SPA cleanup.
    ========================================================================== */
 import { mountViewStyles } from '../../lib/view-styles.js';
+import { showConfirmModal } from '../../lib/dialog.js';
 
 const DOMAIN_GRADIENTS = {
   quantum: 'var(--g-h)',
@@ -426,7 +427,14 @@ export default class BlogView {
 
     this.$('#btnDeleteOwnBlog')?.addEventListener('click', async () => {
       if (!this._currentBlog || !this._currentBlog.slug) return;
-      if (!window.confirm(`Delete "${this._currentBlog.title}"? This action cannot be undone.`)) return;
+      const confirmed = await showConfirmModal({
+        title: 'Delete Article?',
+        message: `Are you sure you want to permanently delete "${this._currentBlog.title}"? This action cannot be undone.`,
+        confirmText: 'Delete Article',
+        cancelText: 'Cancel',
+        danger: true
+      });
+      if (!confirmed || this._destroyed) return;
       if (!window.HERApi || !window.HERApi.isConfigured()) {
         this._showError('Backend API is not configured.');
         return;

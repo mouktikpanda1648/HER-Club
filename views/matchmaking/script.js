@@ -5,6 +5,8 @@
    removes every window, document, and DOM handler cleanly without leaks.
    ========================================================================== */
 
+import { showConfirmModal } from '../../lib/dialog.js';
+
 const VERTICAL_CATALOG = {
   Quantum: [
     'Quantum Simulation', 'IBM Qiskit', 'Quantum Cryptography', 'Quantum Key Distribution',
@@ -58,15 +60,9 @@ const TRENDING_TAG_NAMES = new Set([
   'RISC-V Architecture', 'Hardware Security', 'ROS2', 'Deep-Tech'
 ]);
 
-const OFFICIAL_TAGS = Object.entries(VERTICAL_CATALOG).flatMap(([vertical, names]) =>
-  names.map(name => ({
-    name,
-    vertical,
-    trending: TRENDING_TAG_NAMES.has(name)
-  }))
-);
+const OFFICIAL_TAGS = [];
 
-const OFFICIAL_LOOKUP = new Map(OFFICIAL_TAGS.map(tag => [tag.name.toLowerCase(), tag]));
+const OFFICIAL_LOOKUP = new Map();
 
 const DEFAULT_STUDENT_TAGS = [
   { name: 'Quantum Simulation', official: true, vertical: 'Quantum' },
@@ -625,9 +621,9 @@ export default class MatchmakingView {
     this._loadBackendMatchmaking();
   }
 
-  _selectTag(rawName, keepExtensionOpen = false) {
+  async _selectTag(rawName, keepExtensionOpen = false) {
     const clean = normalizeTag(rawName);
-    const { searchInput, extSearchInput, dropdownEl } = this._dom;
+    const { searchInput, extSearchInput } = this._dom;
 
     if (!clean || this._isTagSelected(clean)) {
       if (searchInput) searchInput.value = '';
@@ -637,10 +633,26 @@ export default class MatchmakingView {
     }
 
     const officialMatch = OFFICIAL_LOOKUP.get(clean.toLowerCase());
+    if (!officialMatch) {
+      this._closeDropdown();
+      const confirmed = await showConfirmModal({
+        title: 'Create New Tag?',
+        message: `"${clean}" is not in the existing tag list. Create and save this tag to the database?`,
+        confirmText: 'Create & Add',
+        cancelText: 'Cancel'
+      });
+      if (!confirmed || this._destroyed) return;
+      if (!OFFICIAL_LOOKUP.has(clean.toLowerCase())) {
+        const entry = { name: clean, vertical: 'Backend', trending: false };
+        OFFICIAL_TAGS.push(entry);
+        OFFICIAL_LOOKUP.set(clean.toLowerCase(), entry);
+      }
+    }
+
     this.selectedTags.push(
       officialMatch
         ? { name: officialMatch.name, official: true, vertical: officialMatch.vertical }
-        : { name: clean, official: false, vertical: 'Custom' }
+        : { name: clean, official: true, vertical: 'Backend' }
     );
 
     if (!officialMatch && window.HERApi?.isConfigured?.() && window.HerAuth?.hasBackendSession?.()) {
@@ -705,7 +717,6 @@ export default class MatchmakingView {
           <span>+</span>
           <span class="opt-tag-name">${labelHtml}</span>
         </span>
-        <span class="opt-vertical">${escapeHtml(item.vertical)}</span>
       </button>`;
   }
 
@@ -719,14 +730,13 @@ export default class MatchmakingView {
     let html = '';
 
     if (!q) {
-      const { related, trending } = this._getRecommendedTags();
+      const { related } = this._getRecommendedTags();
       if (related.length > 0) {
-        html += '<div class="dropdown-section-head"><i class="bi bi-stars me-1"></i> Related to Your Interests</div>';
+        html += '<div class="dropdown-section-head">Available Tags</div>';
         html += related.map(item => this._renderDropdownOption(item)).join('');
       }
-      if (trending.length > 0) {
-        html += '<div class="dropdown-section-head"><i class="bi bi-fire me-1"></i> Trending Across Labs</div>';
-        html += trending.map(item => this._renderDropdownOption(item)).join('');
+      if (!html) {
+        html = '<div class="dropdown-section-head">Type any tag name to add</div>';
       }
     } else {
       const lowerQ = q.toLowerCase();
@@ -884,21 +894,7 @@ export default class MatchmakingView {
   }
 
   _renderQuickTrending() {
-    const { quickTrendStrip } = this._dom;
-    if (!quickTrendStrip) return;
-
-    const suggestions = OFFICIAL_TAGS.filter(tag => tag.trending && !this._isTagSelected(tag.name)).slice(0, 4);
-    if (suggestions.length === 0) {
-      quickTrendStrip.innerHTML = '<span><i class="bi bi-check2-all me-1"></i>All trending tags active</span>';
-      return;
-    }
-
-    quickTrendStrip.innerHTML = `
-      <span><i class="bi bi-fire me-1"></i>Trending:</span>
-      ${suggestions
-        .map(s => `<button type="button" class="quick-trend-link" data-tag="${escapeHtml(s.name)}">+ ${escapeHtml(s.name)}</button>`)
-        .join('')}
-    `;
+    return;
   }
 
   /* --------------------------------------------------------------------------

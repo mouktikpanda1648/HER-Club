@@ -5,6 +5,7 @@
    ========================================================================== */
 import { mountViewStyles } from '../../lib/view-styles.js';
 import { mountTagPicker, mountVerticalPicker } from '../../lib/tag-picker.js';
+import { showAlertModal } from '../../lib/dialog.js';
 
 const IIIT_ROLL_EMAIL_RE = /^([a-zA-Z]\d{6})@iiit-bh\.ac\.in$/i;
 
@@ -562,8 +563,12 @@ export default class ProfileView {
           if (this._destroyed) return;
         } catch (err) {
           if (this._destroyed || err?.name === 'AbortError') return;
-          window.alert((err && err.message) || 'Could not update profile on backend.');
           if (submitBtn) submitBtn.disabled = false;
+          await showAlertModal({
+            title: 'Profile Update Failed',
+            message: (err && err.message) || 'Could not update profile on backend.',
+            danger: true
+          });
           return;
         } finally {
           if (submitBtn) submitBtn.disabled = false;
