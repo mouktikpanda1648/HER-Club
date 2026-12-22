@@ -291,9 +291,19 @@ export default class BlogEditorView {
             saved = await window.HERApi.updateBlog(this._editingBlogId, { title, article, images: finalImages, tags }, signal);
           } catch (updErr) {
             if (updErr && (updErr.status === 404 || updErr.status === 405)) {
-              throw new Error('Backend does not support editing published blogs yet (PATCH /api/blogs/{id} missing).');
+              // Backend lacks PATCH /api/blogs/{id}: publish updated copy first, then delete the old one
+              saved = await window.HERApi.createBlog({ title, article, images: finalImages, tags }, signal);
+              if (this._destroyed) return;
+              if (saved && saved.id && typeof window.HERApi.deleteBlog === 'function') {
+                try {
+                  await window.HERApi.deleteBlog(this._editingBlogId, signal);
+                } catch (delErr) {
+                  console.warn(`[HER Club] Published replacement blog #${saved.id}, but could not delete old blog #${this._editingBlogId}:`, delErr?.message || delErr);
+                }
+              }
+            } else {
+              throw updErr;
             }
-            throw updErr;
           }
         } else {
           saved = await window.HERApi.createBlog({ title, article, images: finalImages, tags }, signal);
