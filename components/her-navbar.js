@@ -465,16 +465,22 @@
         `
         : '';
 
-      // Desktop: Blog Editor Bootstrap icon + Profile button with Dropdown (View Profile + Logout)
-      const desktopAuthHtml = isLoggedIn
+      const desktopWriteBlogHtml = isLoggedIn
         ? `
           <a href="${escapeHtml(editorHref)}"
              data-route="/blog-editor"
-             class="her-icon-action-btn her-desktop-auth${active === 'editor' ? ' active' : ''}"
-             aria-label="Create Blog"
-             title="Create Blog">
+             class="her-icon-action-btn has-label her-desktop-auth${active === 'editor' ? ' active' : ''}"
+             aria-label="Write Blog"
+             title="Write Blog">
             <i class="bi bi-pencil-square" aria-hidden="true"></i>
+            <span>Write Blog</span>
           </a>
+        `
+        : '';
+
+      // Desktop: Profile button with Dropdown (View Profile + Logout)
+      const desktopAuthHtml = isLoggedIn
+        ? `
           <div class="her-nav-item has-dropdown her-user-menu her-desktop-auth">
             <button type="button"
                class="her-user-pill her-profile-trigger${active === 'profile' ? ' active' : ''}"
@@ -519,10 +525,11 @@
             </a>
             <a href="${escapeHtml(editorHref)}"
                data-route="/blog-editor"
-               class="her-icon-action-btn${active === 'editor' ? ' active' : ''}"
-               aria-label="Create Blog"
-               title="Create Blog">
+               class="her-icon-action-btn has-label${active === 'editor' ? ' active' : ''}"
+               aria-label="Write Blog"
+               title="Write Blog">
               <i class="bi bi-pencil-square" aria-hidden="true"></i>
+              <span>Write Blog</span>
             </a>
             <a href="${escapeHtml(profileHref)}" data-route="/profile" class="her-user-pill">
               <span class="her-user-avatar" aria-hidden="true">${escapeHtml(initials)}</span>
@@ -562,6 +569,7 @@
 
             <div class="her-nav-actions">
               ${desktopMatchmakingHtml}
+              ${desktopWriteBlogHtml}
               ${themeButtonHtml}
               ${desktopAuthHtml}
               <button class="her-nav-toggler" type="button" aria-controls="herNavMenu" aria-expanded="false" aria-label="Toggle navigation">

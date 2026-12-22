@@ -331,7 +331,7 @@ a{color:inherit}
   align-items: center;
   gap: 2.8rem;
   width: max-content;
-  animation: annScroll 34s linear infinite;
+  animation: annScroll 64s linear infinite;
   font-size: 0.88rem;
   font-weight: 500;
 }

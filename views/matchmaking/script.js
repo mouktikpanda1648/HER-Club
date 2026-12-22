@@ -963,15 +963,23 @@ export default class MatchmakingView {
     const { professorsGrid, emptyMatchBox, resultsSummaryText } = this._dom;
     if (!professorsGrid || !emptyMatchBox || !resultsSummaryText) return;
 
-    const enriched = this._professors
+    const statusFiltered = this._professors
       .map(prof => ({ ...prof, match: this._computeMatch(prof) }))
       .filter(prof => {
         if (this.statusFilter === 'open' && !prof.isOpen) return false;
         if (this.statusFilter === 'closed' && prof.isOpen) return false;
-        if (this.selectedTags.length > 0 && prof.match.matchCount === 0 && typeof prof.backendScore !== 'number') return false;
         return true;
-      })
-      .sort((a, b) => {
+      });
+
+    let candidates = statusFiltered;
+    if (this.selectedTags.length > 0) {
+      const tagMatched = statusFiltered.filter(prof => prof.match.matchCount > 0);
+      candidates = tagMatched.length > 0
+        ? tagMatched
+        : statusFiltered.filter(prof => typeof prof.backendScore === 'number' && prof.backendScore > 0);
+    }
+
+    const enriched = candidates.sort((a, b) => {
         if (this.sortMode === 'open-first') {
           if (Number(b.isOpen) !== Number(a.isOpen)) return Number(b.isOpen) - Number(a.isOpen);
           return b.match.matchCount - a.match.matchCount;
@@ -983,11 +991,11 @@ export default class MatchmakingView {
         if (this.sortMode === 'name-asc') {
           return a.name.localeCompare(b.name);
         }
-        if (typeof b.backendScore === 'number' && typeof a.backendScore === 'number' && b.backendScore !== a.backendScore) {
-          return b.backendScore - a.backendScore;
-        }
         if (b.match.matchCount !== a.match.matchCount) {
           return b.match.matchCount - a.match.matchCount;
+        }
+        if (typeof b.backendScore === 'number' && typeof a.backendScore === 'number' && b.backendScore !== a.backendScore) {
+          return b.backendScore - a.backendScore;
         }
         return Number(b.isOpen) - Number(a.isOpen);
       });
@@ -1036,7 +1044,6 @@ export default class MatchmakingView {
         <div class="vertical-strip">
           <i class="bi bi-diagram-3"></i>
           <span>${escapeHtml(prof.vertical)}</span>
-          ${typeof prof.backendScore === 'number' ? `<span style="margin-left:auto;font-weight:700;opacity:.9;">${Math.round(prof.backendScore * 100)}% match</span>` : ''}
         </div>
 
         <p class="prof-bio">${escapeHtml(prof.bio)}</p>

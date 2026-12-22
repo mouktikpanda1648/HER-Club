@@ -17,33 +17,12 @@
     </div>
 
     <div class="editor-topbar-right">
-      <button type="button" class="ed-action-btn" id="btnLoadSample" title="Load sample article">
-        <i class="bi bi-journal-code" aria-hidden="true"></i> <span class="d-none d-md-inline">Sample</span>
-      </button>
-      <button type="button" class="ed-action-btn" id="btnOpenFind" title="Find and Replace (Ctrl+F)">
-        <i class="bi bi-search" aria-hidden="true"></i> <span class="d-none d-md-inline">Find</span>
-      </button>
-      <input type="file" id="importMdFileInput" accept=".json,.md,.markdown,.txt" hidden />
-      <button type="button" class="ed-action-btn" id="btnImportMd" title="Import a .json or .md file">
+      <input type="file" id="importMdFileInput" accept=".md" hidden />
+      <button type="button" class="ed-action-btn" id="btnImportMd" title="Import a .md file">
         <i class="bi bi-upload" aria-hidden="true"></i> <span class="d-none d-sm-inline">Import</span>
-      </button>
-      <button type="button" class="ed-action-btn" id="btnCopyJson" title="Copy blog JSON payload">
-        <i class="bi bi-braces" aria-hidden="true"></i> <span class="d-none d-lg-inline">Copy JSON</span>
       </button>
       <button type="button" class="ed-action-btn primary" id="btnPublishBlog" title="Publish article to backend">
         <i class="bi bi-cloud-upload" aria-hidden="true"></i> <span class="d-none d-sm-inline">Publish</span>
-      </button>
-      <button type="button" class="ed-action-btn" id="btnExportJson" title="Download blog .json file (stores whole article as one string)">
-        <i class="bi bi-filetype-json" aria-hidden="true"></i> .json
-      </button>
-      <button type="button" class="ed-action-btn" id="btnExportMd" title="Download Markdown (.md)">
-        <i class="bi bi-download" aria-hidden="true"></i> .md
-      </button>
-      <button type="button" class="ed-action-btn" id="btnExportHtml" title="Download rendered HTML">
-        <i class="bi bi-filetype-html" aria-hidden="true"></i> .html
-      </button>
-      <button type="button" class="ed-action-btn danger-ghost" id="btnResetDraft" title="Clear document and start fresh">
-        <i class="bi bi-file-earmark-plus" aria-hidden="true"></i> <span class="d-none d-sm-inline">New</span>
       </button>
       <button type="button" class="ed-action-btn ed-theme-btn" id="btnOpenHelp" aria-label="Help and keyboard shortcuts" title="Help &amp; Shortcuts">
         <i class="bi bi-question-lg" aria-hidden="true"></i>
@@ -90,11 +69,10 @@
       <input type="text" class="hero-title-input" id="heroTitleInput" value="" placeholder="ENTER BLOG TITLE..." aria-label="Article title" />
 
       <div class="hero-meta-row">
-        <input type="text" class="hero-meta-input" id="heroAuthorInput" value="" placeholder="LEAD / AUTHOR NAME" aria-label="Author name" />
+        <input type="text" class="hero-meta-input" id="heroAuthorInput" value="" placeholder="LEAD / AUTHOR NAME" aria-label="Author name" readonly tabindex="-1" style="border-color:transparent;cursor:default;pointer-events:none;" />
+        <input type="text" class="hero-meta-input" id="heroAuthorUrlInput" value="" placeholder="AUTHOR PROFILE URL" aria-label="Author profile URL" hidden />
         <span aria-hidden="true">|</span>
-        <input type="text" class="hero-meta-input" id="heroAuthorUrlInput" value="" placeholder="AUTHOR PROFILE URL" aria-label="Author profile URL" />
-        <span aria-hidden="true">|</span>
-        <input type="text" class="hero-meta-input" id="heroDateInput" value="" placeholder="DD MMM YYYY" aria-label="Publication date" />
+        <input type="text" class="hero-meta-input" id="heroDateInput" value="" placeholder="DD MMM YYYY" aria-label="Publication date" readonly tabindex="-1" style="border-color:transparent;cursor:default;pointer-events:none;" />
       </div>
 
       <p class="hero-validation-msg" id="metaValidationMsg" role="status" aria-live="polite"></p>
@@ -177,6 +155,12 @@
       </button>
       <button type="button" class="v-tool-btn accent-insert" id="btnInsertToc" title="Insert Auto Table of Contents">
         <i class="bi bi-list-nested" aria-hidden="true"></i> TOC
+      </button>
+    </div>
+
+    <div class="v-tool-group">
+      <button type="button" class="v-tool-btn accent-insert" id="btnOpenFind" title="Find and Replace (Ctrl+F)">
+        <i class="bi bi-search" aria-hidden="true"></i> Find
       </button>
     </div>
   </div>
