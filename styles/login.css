@@ -15,7 +15,7 @@
   border: 1.5px solid var(--line);
   background: var(--surface);
   box-shadow: 8px 8px 0 var(--line);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .login-top-bar {

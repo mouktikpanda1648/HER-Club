@@ -154,7 +154,8 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  overflow: hidden;
+  overflow: visible;
+  z-index: 1035;
   padding: 2.75rem 1.5rem;
 }
 
@@ -248,7 +249,7 @@
 
 .editor-hero-inner {
   position: relative;
-  z-index: 3;
+  z-index: 10;
   width: 100%;
   max-width: 920px;
   display: flex;

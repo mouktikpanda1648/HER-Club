@@ -80,11 +80,11 @@
 .channel-body-card p {
   position: relative;
   z-index: 1;
-  font-family: var(--mono);
-  font-size: 0.96rem;
-  line-height: 1.8;
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.78;
   color: var(--ink);
-  margin: 0 0 1.25rem;
+  margin: 0 0 1.05rem;
 }
 
 .channel-body-card p:last-child {
@@ -95,44 +95,64 @@
   position: relative;
   z-index: 1;
   font-family: var(--sans);
-  font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+  font-size: clamp(1.45rem, 2.5vw, 1.95rem);
   font-weight: 700;
   color: var(--ink);
-  margin: 0 0 1rem;
-  letter-spacing: -0.015em;
+  margin: 0 0 1.15rem;
+  letter-spacing: -0.02em;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid var(--line);
 }
 
 .channel-section {
   position: relative;
   z-index: 1;
-  padding-top: 1.5rem;
-  margin-top: 1.5rem;
-  border-top: 1.5px solid var(--subtle-line);
+  padding: 1.35rem 1.45rem;
+  margin-top: 1.25rem;
+  background: var(--paper);
+  border: 1.5px solid var(--subtle-line);
+  border-left: 4px solid transparent;
+  border-image: var(--g-channel) 1;
+  border-image-slice: 0 0 0 1;
 }
 
 .channel-section h2 {
   font-family: var(--sans);
-  font-size: 1.2rem;
+  font-size: 1.18rem;
   font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--ink);
-  margin: 0 0 0.7rem;
+  margin: 0 0 0.65rem;
 }
 
 .channel-body-card .channel-list {
   position: relative;
   z-index: 1;
-  margin: 0 0 1rem;
-  padding-left: 1.35rem;
+  margin: 0.25rem 0 0.9rem;
+  padding: 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.5rem;
 }
 
 .channel-body-card .channel-list li {
-  font-family: var(--mono);
-  font-size: 0.9rem;
-  line-height: 1.68;
+  position: relative;
+  padding-left: 1.25rem;
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  line-height: 1.65;
   color: var(--ink);
+}
+
+.channel-body-card .channel-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 7px;
+  height: 7px;
+  background: var(--g-channel);
 }
 
 .channel-body-card .channel-list li strong {
@@ -143,20 +163,30 @@
 .channel-resources-box {
   position: relative;
   z-index: 1;
-  margin-top: 1.75rem;
-  padding: 1.15rem 1.35rem;
-  border: 1.5px solid var(--line);
-  background: var(--paper);
+  margin-top: 1.6rem;
+  padding: 1.3rem 1.5rem;
+  border: 2px solid var(--line);
+  background: var(--surface);
+}
+
+.channel-resources-box::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 4px;
+  background: var(--g-channel);
 }
 
 .channel-resources-box h3 {
   font-family: var(--mono);
   font-size: 0.76rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink);
-  margin: 0 0 0.65rem;
+  margin: 0 0 0.75rem;
 }
 
 .channel-resources-box .channel-list {

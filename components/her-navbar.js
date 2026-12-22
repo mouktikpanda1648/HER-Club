@@ -354,20 +354,20 @@
           homeSectionItem('home', 'Home', isHomePage ? 'top' : ''),
           { key: 'about', label: 'About', route: '/about', href: this._routeHref('/about') },
           {
-            key: 'domains',
-            label: 'Domains',
-            route: '',
-            href: '#',
-            noNavigate: true,
-            dropdown: domainDropdown
-          },
-          {
             key: 'channels',
             label: 'Channels',
             route: '',
             href: '#',
             noNavigate: true,
             dropdown: channelDropdown
+          },
+          {
+            key: 'domains',
+            label: 'Domains',
+            route: '',
+            href: '#',
+            noNavigate: true,
+            dropdown: domainDropdown
           },
           { key: 'resources', label: 'Resources', route: '/resources', href: this._routeHref('/resources') }
         ];
@@ -377,20 +377,20 @@
         homeSectionItem('home', 'Home', 'top'),
         { key: 'about', label: 'About', route: '/about', href: this._routeHref('/about') },
         {
-          key: 'domains',
-          label: 'Domains',
-          route: '',
-          href: '#',
-          noNavigate: true,
-          dropdown: domainDropdown
-        },
-        {
           key: 'channels',
           label: 'Channels',
           route: '',
           href: '#',
           noNavigate: true,
           dropdown: channelDropdown
+        },
+        {
+          key: 'domains',
+          label: 'Domains',
+          route: '',
+          href: '#',
+          noNavigate: true,
+          dropdown: domainDropdown
         },
         homeSectionItem('partners', 'Partners', 'partners'),
         homeSectionItem('perks', 'Perks', 'perks'),
