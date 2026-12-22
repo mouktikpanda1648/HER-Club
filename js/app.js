@@ -17,6 +17,11 @@ export const ROUTES = {
     title: 'About Us · HER Club — IIIT Bhubaneswar',
     navKey: 'about'
   },
+  '/search': {
+    view: 'search',
+    title: 'Search Blogs · HER Club',
+    navKey: 'search'
+  },
   '/login': {
     view: 'login',
     title: 'Member Sign In · HER Club',

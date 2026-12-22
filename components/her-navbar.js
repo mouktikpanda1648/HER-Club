@@ -451,9 +451,20 @@
       const displayName = user ? (user.name ? user.name.split(' ')[0] : user.student_id || 'Profile') : '';
       const initials = user ? getInitials(user.name || user.student_id) : '';
       const editorHref = this._routeHref('/blog-editor');
+      const searchHref = this._routeHref('/search');
       const matchmakingHref = this._routeHref('/matchmaking');
       const profileHref = this._routeHref('/profile');
       const loginHref = this._routeHref('/login');
+
+      const searchButtonHtml = `
+        <a href="${escapeHtml(searchHref)}"
+           data-route="/search"
+           class="her-icon-action-btn${active === 'search' ? ' active' : ''}"
+           aria-label="Search Blogs"
+           title="Search Blogs">
+          <i class="bi bi-search" aria-hidden="true"></i>
+        </a>
+      `;
 
       const desktopMatchmakingHtml = isLoggedIn
         ? `
@@ -571,6 +582,7 @@
 
             <div class="her-nav-actions">
               ${desktopMatchmakingHtml}
+              ${searchButtonHtml}
               ${desktopWriteBlogHtml}
               ${themeButtonHtml}
               ${desktopAuthHtml}
