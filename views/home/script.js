@@ -4,29 +4,6 @@
    observers, intervals, timers, animation frames, tilt instances, & events.
    ========================================================================== */
 
-const ANNOUNCEMENTS = [
-  {
-    title: 'Autumn 2026 R&D Matchmaking',
-    desc: 'Project matchmaking applications are now open for 1st & 2nd year students across all seven verticals.',
-    datetime: '2026-11-28T10:00:00+05:30'
-  },
-  {
-    title: 'US Grad School Admission Q&A',
-    desc: 'Live interactive session with US Graduate School Admission Chairs on MS/PhD SOP strategy.',
-    datetime: '2026-12-03T18:30:00+05:30'
-  },
-  {
-    title: 'Incubation Prototype Pitch',
-    desc: 'Campus Incubation Cell prototype pitch registrations close this Friday at 6:00 PM.',
-    datetime: '2026-12-09T18:00:00+05:30'
-  },
-  {
-    title: 'Semiconductor & Security Workshop',
-    desc: 'Winter Semiconductor & Hardware Security workshop with our Dutch & UK industry partners.',
-    datetime: '2026-12-14T14:00:00+05:30'
-  }
-];
-
 function formatAnnouncementDateTime(raw) {
   const dt = new Date(raw);
   if (Number.isNaN(dt.getTime())) return String(raw || '');
@@ -227,21 +204,33 @@ export default class HomeView {
       }).join('');
     };
 
+    const renderEmptyAnnouncements = (text) => {
+      if (annTrack) {
+        annTrack.innerHTML = `<span class="ann-item"><span class="ann-item-desc">${escapeAnn(text)}</span></span>`;
+      }
+      if (annList) {
+        annList.innerHTML = `<li><p class="announcement-item-desc">${escapeAnn(text)}</p></li>`;
+      }
+    };
+
     if (annTrack && annList) {
-      renderAnnouncements(ANNOUNCEMENTS);
       if (window.HERApi?.isConfigured?.()) {
         window.HERApi.listAnnouncements(signal)
           .then(rows => {
             if (Array.isArray(rows) && rows.length) {
               renderAnnouncements(rows);
             } else {
-              console.warn('[HER Club] Backend /api/announcement returned 0 items — loading dummy announcements.');
+              console.warn('[HER Club] Backend /api/announcement returned 0 items.');
+              renderEmptyAnnouncements('No announcements at this time.');
             }
           })
           .catch(err => {
             if (err && err.name === 'AbortError') return;
-            console.warn('[HER Club] Could not fetch /api/announcement from backend — loading dummy announcements.', err?.message || err);
+            console.warn('[HER Club] Could not fetch /api/announcement from backend.', err?.message || err);
+            renderEmptyAnnouncements('Could not load announcements from backend.');
           });
+      } else {
+        renderEmptyAnnouncements('No announcements at this time.');
       }
     }
 
@@ -258,7 +247,7 @@ export default class HomeView {
       window.HERApi.listVerticals(false, signal)
         .then(rows => {
           if (!Array.isArray(rows) || !rows.length) {
-            console.warn('[HER Club] Backend /api/verticals returned 0 items — loading dummy vertical data.');
+            console.warn('[HER Club] Backend /api/verticals returned 0 items.');
             return;
           }
           DOMAINS.forEach(d => {
@@ -273,7 +262,7 @@ export default class HomeView {
         })
         .catch(err => {
           if (err && err.name === 'AbortError') return;
-          console.warn('[HER Club] Could not fetch /api/verticals from backend — loading dummy vertical data.', err?.message || err);
+          console.warn('[HER Club] Could not fetch /api/verticals from backend.', err?.message || err);
         });
     }
 

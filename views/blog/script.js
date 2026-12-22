@@ -16,47 +16,6 @@ const DOMAIN_GRADIENTS = {
   robotics: 'linear-gradient(135deg,#3b2414,#a8842c 55%,#fdeeb4)'
 };
 
-const DEFAULT_BLOG_FALLBACK = {
-  title: 'Simulating BB84 Quantum Key Distribution on IBM Qiskit',
-  author: 'MOUKTIK PANDA',
-  authorUrl: '/profile/B126116',
-  date: '26 November 2026',
-  domainToken: 'var(--g-h)',
-  tags: ['Quantum Cryptography', 'PQC', 'IBM Qiskit'],
-  coverUrl: 'images/blogSamp.png',
-  slug: 'blog-qiskit-bb84-01',
-  recentArticles: [
-    {
-      title: 'Lattice-Based Cryptography & NIST PQC Migration',
-      author: 'Arman Rath',
-      authorUrl: '/profile/B125042',
-      date: '22 November 2026',
-      url: '/blog/blog-pqc-lattice-02',
-      image: 'images/blogSamp.png',
-      tags: ['Quantum Cryptography', 'PQC']
-    },
-    {
-      title: 'Quantum Random Number Generation Using Hadamard Gates',
-      author: 'Mouktik Panda',
-      authorUrl: '/profile/B126116',
-      date: '14 November 2026',
-      url: '/blog/blog-qrng-hadamard-03',
-      image: 'assets/images/domains/quantum_ban.png',
-      tags: ['Quantum Cryptography', 'IBM Qiskit', 'PQC']
-    },
-    {
-      title: 'Multimodal Infrared & Visible Image Fusion for Night Surveillance',
-      author: 'Mouktik Panda',
-      authorUrl: '/profile/B126116',
-      date: '25 November 2026',
-      url: '/blog/blog-vision-fusion-04',
-      image: 'assets/images/domains/ai_vision_ban.png',
-      tags: ['Image Fusion', 'Deep Learning']
-    }
-  ],
-  content: '# Simulating BB84 Quantum Key Distribution on IBM Qiskit\n\n> [!ABSTRACT]\n> Technical note on BB84 QKD preparation with IBM Qiskit and ML-KEM-768.'
-};
-
 function formatDate(rawDate) {
   if (!rawDate) return '';
   const d = new Date(rawDate);
@@ -291,7 +250,9 @@ export default class BlogView {
           targetId = items[0].id;
         }
         if (!items.length && !targetId) {
-          console.warn('[HER Club] Backend /api/blogs returned 0 articles — loading dummy blog article.');
+          console.warn('[HER Club] Backend /api/blogs returned 0 articles.');
+          this._showError('No published articles found.');
+          return;
         }
 
         if (targetId) {
@@ -328,37 +289,17 @@ export default class BlogView {
         }
       } catch (err) {
         if (err && err.name === 'AbortError') return;
-        console.warn('[HER Club] Could not fetch blog from backend — falling back to dummy blog data.', err?.message || err);
-        if (/^\d+$/.test(slug)) {
-          this._showError(`Could not load blog #${slug} from backend (${err.message}).`);
-        }
+        console.warn('[HER Club] Could not fetch blog from backend.', err?.message || err);
+        this._showError(
+          /^\d+$/.test(slug)
+            ? `Could not load blog #${slug} from backend (${err.message}).`
+            : `Could not load blogs from backend (${err.message}).`
+        );
+        return;
       }
     }
 
-    if (slug) {
-      try {
-        const res = await fetch(`${this.basePath}data/blogs_sample.json`, { cache: 'no-cache' });
-        if (res.ok) {
-          const list = await res.json();
-          if (Array.isArray(list)) {
-            const matched = list.find(item => String(item.id) === slug);
-            if (matched) {
-              await this._renderPayload(this._buildFromSampleItem(matched, list));
-              return;
-            }
-          }
-        }
-      } catch (_) {}
-    }
-
-    try {
-      const resp = await fetch(`${this.basePath}data/blog_sample.json`, { cache: 'no-cache' });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const text = await resp.text();
-      await this._renderPayload(text);
-    } catch (_) {
-      await this._renderPayload(DEFAULT_BLOG_FALLBACK);
-    }
+    this._showError('Backend API is not configured.');
   }
 
   async init() {

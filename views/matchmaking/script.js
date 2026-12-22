@@ -8,163 +8,9 @@
 import { showConfirmModal, showAlertModal } from '../../lib/dialog.js';
 import { findSmartTagMatches } from '../../lib/tag-picker.js';
 
-const VERTICAL_CATALOG = {
-  Quantum: [
-    'Quantum Simulation', 'IBM Qiskit', 'Quantum Cryptography', 'Quantum Key Distribution',
-    'BB84 Protocol', 'Quantum Machine Learning', 'Quantum Error Correction', 'NISQ Algorithms',
-    'Variational Quantum Eigensolver', 'QAOA', 'Quantum Circuits', 'Quantum Networking',
-    'Quantum Entanglement', 'Quantum Random Number Generator', 'Quantum Teleportation', 'Cirq'
-  ],
-  Security: [
-    'Post-Quantum Crypto', 'Lattice-Based Cryptography', 'Hardware Security', 'PUFs',
-    'Hardware Trojans', 'Side-Channel Analysis', 'TRNG', 'Zero-Knowledge Proofs',
-    'Homomorphic Encryption', 'Network Intrusion Detection', 'Embedded Firmware Security',
-    'Blockchain Security', 'Formal Verification', 'Differential Privacy', 'Malware Analysis'
-  ],
-  'AI & Vision': [
-    'Computer Vision', 'Deep Learning', 'Object Tracking', 'Underwater Vision',
-    'Image Fusion', 'Assistive Vision', 'Edge AI', 'Transformer Architectures',
-    'Multimodal Learning', 'Low-Light Enhancement', 'Medical Image Segmentation',
-    '3D Point Cloud', 'Federated Learning', 'Diffusion Models', 'Explainable AI', 'OpenCV'
-  ],
-  VLSI: [
-    'VLSI & Chip Design', '2D Materials', 'Nanoscale Transistors', 'Hardware for AI',
-    'FPGA Prototyping', 'Verilog & SystemVerilog', 'RISC-V Architecture', 'ASIC Design',
-    'Low-Power CMOS', 'Neuromorphic Hardware', 'SPICE Modeling', 'FinFET Devices',
-    'Analog IC Design', 'Memristor Crossbars', 'System-on-Chip'
-  ],
-  Spintronics: [
-    'Spintronics', 'MRAM', 'Topological Materials', 'Superconductors',
-    'Spin Logic', 'Quantum Devices', 'Spin-Orbit Torque', 'Magnetic Tunnel Junctions',
-    'Skyrmions', 'Magnonics', '2D Magnetic Materials', 'Quantum Sensing', 'DFT Simulation'
-  ],
-  Robotics: [
-    'Autonomous Drones', 'Aerial Robotics', 'Perception and Control', 'Autonomous Systems',
-    'SLAM & Navigation', 'ROS2', 'Sensor Fusion', 'Swarm Robotics',
-    'Path Planning', 'Computer-Controlled Actuators', 'Embedded Systems', 'LiDAR Odometry',
-    'Reinforcement Learning Control', 'Unmanned Ground Vehicles'
-  ],
-  'Remote Sensing': [
-    'Remote Sensing', 'Satellite Data', 'Earth Observation', 'Disaster Management',
-    'Environmental Monitoring', 'Hyperspectral Imaging', 'SAR Imagery', 'GIS Analytics',
-    'Coastal Erosion Mapping', 'Climate Modeling', 'Precision Agriculture', 'GNSS Processing'
-  ],
-  'Deep-Tech & Venture': [
-    'Deep-Tech', 'Product Prototyping', 'Patent Drafting', 'Technology Readiness',
-    'Seed Grant Strategy', 'Hardware-Software Co-Design', 'Open-Source Benchmarks',
-    'High-Performance Computing', 'CUDA Acceleration', 'Edge Deployment'
-  ]
-};
-
-const TRENDING_TAG_NAMES = new Set([
-  'IBM Qiskit', 'Post-Quantum Crypto', 'Computer Vision', 'Edge AI',
-  'RISC-V Architecture', 'Hardware Security', 'ROS2', 'Deep-Tech'
-]);
-
 const OFFICIAL_TAGS = [];
 
 const OFFICIAL_LOOKUP = new Map();
-
-const DEFAULT_STUDENT_TAGS = [
-  { name: 'Quantum Simulation', official: true, vertical: 'Quantum' },
-  { name: 'Computer Vision', official: true, vertical: 'AI & Vision' },
-  { name: 'Post-Quantum Crypto', official: true, vertical: 'Security' },
-  { name: 'IBM Qiskit', official: true, vertical: 'Quantum' },
-  { name: 'Deep-Tech', official: true, vertical: 'Deep-Tech & Venture' }
-];
-
-const PROFESSORS = [
-  {
-    id: 'prof-01',
-    initials: 'SM',
-    name: 'Dr. Subrat Mohanty',
-    dept: 'Associate Professor · Dept. of CSE',
-    vertical: 'Quantum & Cybersecurity',
-    grad: 'var(--g-h)',
-    glow: 'radial-gradient(320px circle at 16% 16%, rgba(74, 163, 184, 0.14), rgba(249, 210, 122, 0.07) 48%, transparent 74%)',
-    isOpen: true,
-    slots: 2,
-    duration: 'Summer / Semester R&D (3–6 Mos)',
-    prereq: 'Python, Linear Algebra or Qiskit basics',
-    bio: 'Investigating lattice-based Post-Quantum Cryptography (PQC), BB84 Quantum Key Distribution simulation, and formal protocol verification.',
-    tags: ['Post-Quantum Crypto', 'IBM Qiskit', 'Quantum Simulation', 'Hardware Security', 'BB84 Protocol']
-  },
-  {
-    id: 'prof-02',
-    initials: 'RP',
-    name: 'Dr. Rashmi Panda',
-    dept: 'Associate Professor · Dept. of CSE',
-    vertical: 'AI & Computer Vision',
-    grad: 'var(--g-r)',
-    glow: 'radial-gradient(320px circle at 16% 16%, rgba(248, 87, 208, 0.13), rgba(107, 63, 192, 0.08) 48%, transparent 74%)',
-    isOpen: true,
-    slots: 3,
-    duration: 'Immediate / Monsoon 2026',
-    prereq: 'PyTorch / OpenCV & strong C++/Python',
-    bio: 'Developing low-light object tracking, underwater image enhancement, and multimodal infrared-visible fusion models for edge deployment.',
-    tags: ['Computer Vision', 'Deep Learning', 'Object Tracking', 'Edge AI', 'OpenCV']
-  },
-  {
-    id: 'prof-03',
-    initials: 'AP',
-    name: 'Dr. Ananya Patnaik',
-    dept: 'Assistant Professor · Dept. of ETC',
-    vertical: 'Quantum Information',
-    grad: 'var(--g-h)',
-    glow: 'radial-gradient(320px circle at 16% 16%, rgba(74, 163, 184, 0.14), rgba(0, 58, 122, 0.07) 48%, transparent 74%)',
-    isOpen: false,
-    slots: 0,
-    duration: 'Reopens January 2027',
-    prereq: 'Quantum Circuits & Variational Algorithms',
-    bio: 'Focuses on noisy intermediate-scale quantum (NISQ) circuit synthesis, error mitigation, and quantum machine learning benchmarks.',
-    tags: ['IBM Qiskit', 'Quantum Simulation', 'NISQ Algorithms', 'Quantum Machine Learning']
-  },
-  {
-    id: 'prof-04',
-    initials: 'BK',
-    name: 'Dr. Bikramaditya Kar',
-    dept: 'Professor · Dept. of ETC',
-    vertical: 'Nanoelectronics & VLSI',
-    grad: 'var(--g-e)',
-    glow: 'radial-gradient(320px circle at 16% 16%, rgba(179, 24, 47, 0.12), rgba(255, 194, 171, 0.09) 48%, transparent 74%)',
-    isOpen: true,
-    slots: 1,
-    duration: '6-Month Lab Internship',
-    prereq: 'Digital Logic, Verilog / SPICE basics',
-    bio: 'Designing low-power hardware accelerators for AI inference, Physical Unclonable Functions (PUFs), and nanoscale transistor modeling.',
-    tags: ['VLSI & Chip Design', 'Hardware Security', 'PUFs', 'RISC-V Architecture', 'Deep-Tech']
-  },
-  {
-    id: 'prof-05',
-    initials: 'SN',
-    name: 'Dr. Smita Nayak',
-    dept: 'Assistant Professor · Dept. of Physics',
-    vertical: 'Spintronics & Quantum Materials',
-    grad: 'var(--g-r)',
-    glow: 'radial-gradient(320px circle at 16% 16%, rgba(248, 87, 208, 0.13), rgba(107, 63, 192, 0.08) 48%, transparent 74%)',
-    isOpen: false,
-    slots: 0,
-    duration: 'Lab Full for Current Cohort',
-    prereq: 'Solid-State Physics & MATLAB/Python',
-    bio: 'Modeling spin-orbit torque MRAM cells, topological insulators, and magnetic tunnel junction sensors for next-gen memory.',
-    tags: ['Spintronics', 'MRAM', 'Quantum Simulation', 'Topological Materials']
-  },
-  {
-    id: 'prof-06',
-    initials: 'DM',
-    name: 'Dr. Debashish Mishra',
-    dept: 'Associate Professor · Dept. of IT',
-    vertical: 'Robotics & Remote Sensing',
-    grad: 'var(--g-e)',
-    glow: 'radial-gradient(320px circle at 16% 16%, rgba(179, 24, 47, 0.12), rgba(255, 194, 171, 0.09) 48%, transparent 74%)',
-    isOpen: true,
-    slots: 2,
-    duration: 'Flexible / 4 Months',
-    prereq: 'ROS2, OpenCV or Geospatial Python',
-    bio: 'Building autonomous aerial mapping pipelines and satellite imagery analytics for coastal disaster monitoring in Odisha.',
-    tags: ['Autonomous Drones', 'Computer Vision', 'Remote Sensing', 'ROS2', 'Satellite Data']
-  }
-];
 
 const STICKY_TOP_OFFSET = 56;
 
@@ -203,7 +49,7 @@ export default class MatchmakingView {
 
     // View state
     this.selectedTags = this._getUserDefaultTags();
-    this._professors = [...PROFESSORS];
+    this._professors = [];
     this._myRequestsByPi = new Map();
     this.statusFilter = 'all';
     this.sortMode = 'best-match';
@@ -229,7 +75,7 @@ export default class MatchmakingView {
       : null;
     const rawTags = Array.isArray(user?.tags) ? user.tags.map(t => String(t || '').trim()).filter(Boolean) : [];
     if (!rawTags.length) {
-      return DEFAULT_STUDENT_TAGS.map(t => ({ ...t }));
+      return [];
     }
     const seen = new Set();
     const out = [];
@@ -1161,11 +1007,15 @@ export default class MatchmakingView {
         this._professors = pis.map((pi, idx) => this._mapPiToProfessor(pi, idx));
         this._renderProfessors();
       } else {
-        console.warn('[HER Club] Backend /api/pi returned 0 PIs — loading dummy matchmaking faculty.');
+        console.warn('[HER Club] Backend /api/pi returned 0 PIs.');
+        this._professors = [];
+        this._renderProfessors();
       }
     } catch (piErr) {
       if (piErr && piErr.name === 'AbortError') return;
-      console.warn('[HER Club] Could not fetch /api/pi from backend — loading dummy matchmaking faculty.', piErr?.message || piErr);
+      console.warn('[HER Club] Could not fetch /api/pi from backend.', piErr?.message || piErr);
+      this._professors = [];
+      this._renderProfessors();
     }
   }
 

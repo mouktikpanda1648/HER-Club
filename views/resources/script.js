@@ -43,81 +43,6 @@ const HEX_THEMES = {
   }
 };
 
-const ADMIN_RESOURCES = [
-  {
-    id: 'res-01',
-    theme: 'internship',
-    title: 'INTERNSHIP DOCUMENTS',
-    text: 'Verified cold-email templates, research SOP formats, and summer fellowship trackers for IITs & global labs.',
-    sender: 'R&D Desk',
-    date: 'Dec 02, 2026',
-    url: '#internship-documents'
-  },
-  {
-    id: 'res-02',
-    theme: 'lecture',
-    title: 'LECTURE RECORDINGS',
-    text: 'Full recordings of club workshops, paper-reading sessions, and guest talks with graduate admission chairs.',
-    sender: 'Media Team',
-    date: 'Dec 01, 2026',
-    url: '#lecture-recordings'
-  },
-  {
-    id: 'res-03',
-    theme: 'reading',
-    title: 'READING MATERIALS',
-    text: 'Curated IEEE/arXiv paper bundles, domain primers, and foundational textbooks across all seven verticals.',
-    sender: 'Faculty Mentors',
-    date: 'Nov 29, 2026',
-    url: '#reading-materials'
-  },
-  {
-    id: 'res-04',
-    theme: 'essential',
-    title: 'ESSENTIAL RESOURCES',
-    text: 'IEEE Overleaf paper templates, LaTeX CV starters, grant checklists, and lab onboarding toolkits.',
-    sender: 'HER Club Admin',
-    date: 'Nov 27, 2026',
-    url: '#essential-resources'
-  },
-  {
-    id: 'res-05',
-    theme: 'amber',
-    title: 'QISKIT & ML STARTER KITS',
-    text: 'Reproducible Jupyter notebooks, quantum circuit benchmarks, and computer vision baseline repositories.',
-    sender: 'Quantum & AI Lead',
-    date: 'Nov 24, 2026',
-    url: '#qiskit-ml-kits'
-  },
-  {
-    id: 'res-06',
-    theme: 'crimson',
-    title: 'INCUBATION & GRANT DECKS',
-    text: 'Pitch deck templates, NIDHI-PRAYAS seed grant guidelines, and Indian patent filing handbooks.',
-    sender: 'Entrepreneurship Cell',
-    date: 'Nov 21, 2026',
-    url: '#incubation-decks'
-  },
-  {
-    id: 'res-07',
-    theme: 'internship',
-    title: 'GRE / TOEFL & SOP VAULT',
-    text: 'Semester-by-semester MS/PhD prep timeline, vocabulary decks, and annotated admits SOP samples.',
-    sender: 'Higher Studies Desk',
-    date: 'Nov 18, 2026',
-    url: '#gre-sop-vault'
-  },
-  {
-    id: 'res-08',
-    theme: 'reading',
-    title: 'VLSI & HARDWARE SECURITY',
-    text: 'Verilog/SPICE lab manuals, PUF design notes, and semiconductor workshop slides from industry partners.',
-    sender: 'VLSI Vertical',
-    date: 'Nov 15, 2026',
-    url: '#vlsi-security'
-  }
-];
-
 function escapeHtml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -153,7 +78,7 @@ export default class ResourcesView {
 
     this._abortController = null;
     this._unmountStyles = null;
-    this._resources = [...ADMIN_RESOURCES];
+    this._resources = [];
     this._destroyed = false;
   }
 
@@ -161,13 +86,19 @@ export default class ResourcesView {
     return this.container ? this.container.querySelector(sel) : null;
   }
 
-  _renderGrid() {
+  _renderGrid(emptyMessage = '') {
     const grid = this.$('#resourceGrid');
     const badge = this.$('#resCountBadge');
     if (badge) {
       badge.textContent = `${String(this._resources.length).padStart(2, '0')} RESOURCES`;
     }
     if (!grid) return;
+    if (!this._resources.length) {
+      grid.innerHTML = emptyMessage
+        ? `<p style="grid-column:1/-1;opacity:.72;padding:2rem 0;text-align:center;">${escapeHtml(emptyMessage)}</p>`
+        : '';
+      return;
+    }
 
     grid.innerHTML = this._resources.map((item, idx) => {
       const t = HEX_THEMES[item.theme] || HEX_THEMES.reading;
@@ -232,11 +163,15 @@ export default class ResourcesView {
         });
         this._renderGrid();
       } else {
-        console.warn('[HER Club] Backend /api/resources returned 0 items — loading dummy resources.');
+        console.warn('[HER Club] Backend /api/resources returned 0 items.');
+        this._resources = [];
+        this._renderGrid('No resources available yet.');
       }
     } catch (err) {
       if (err && err.name === 'AbortError') return;
-      console.warn('[HER Club] Could not fetch /api/resources from backend — loading dummy resources.', err?.message || err);
+      console.warn('[HER Club] Could not fetch /api/resources from backend.', err?.message || err);
+      this._resources = [];
+      this._renderGrid('Could not load resources from backend.');
     }
   }
 

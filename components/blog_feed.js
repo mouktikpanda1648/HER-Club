@@ -487,19 +487,12 @@
               (typeof data.total_pages === 'number' ? this.state.page < data.total_pages : items.length >= this.state.limit)
             );
             if (!append && this.state.page === 1 && items.length === 0) {
-              console.warn('[HER Club] Backend /api/blogs returned 0 articles — loading dummy blog data from data/blogs_sample.json.');
-              const allItems = await this._fetchSampleBlogs(this._abortController.signal);
-              const result = this._filterSampleBlogs(allItems, this.state);
-              items = result.items;
-              hasMore = result.hasMore;
+              console.warn('[HER Club] Backend /api/blogs returned 0 articles.');
             }
           } catch (apiErr) {
             if (apiErr && apiErr.name === 'AbortError') throw apiErr;
-            console.warn('[HER Club] Could not fetch /api/blogs from backend — loading dummy blog data from data/blogs_sample.json.', apiErr?.message || apiErr);
-            const allItems = await this._fetchSampleBlogs(this._abortController.signal);
-            const result = this._filterSampleBlogs(allItems, this.state);
-            items = result.items;
-            hasMore = result.hasMore;
+            console.warn('[HER Club] Could not fetch /api/blogs from backend.', apiErr?.message || apiErr);
+            throw apiErr;
           }
         }
 
