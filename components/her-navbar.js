@@ -352,6 +352,7 @@
       if (isLoggedIn) {
         return [
           homeSectionItem('home', 'Home', isHomePage ? 'top' : ''),
+          { key: 'about', label: 'About', route: '/about', href: this._routeHref('/about') },
           {
             key: 'domains',
             label: 'Domains',
@@ -374,6 +375,7 @@
 
       return [
         homeSectionItem('home', 'Home', 'top'),
+        { key: 'about', label: 'About', route: '/about', href: this._routeHref('/about') },
         {
           key: 'domains',
           label: 'Domains',
