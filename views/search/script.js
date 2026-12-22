@@ -4,6 +4,7 @@
    tags, author) from the backend with scope filters and highlighted snippets.
    ========================================================================== */
 import { mountViewStyles } from '../../lib/view-styles.js';
+import { findSmartTagMatches } from '../../lib/tag-picker.js';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -93,6 +94,10 @@ export default class SearchView {
     this._debounceTimer = null;
 
     this._blogs = [];
+    this._allTags = [];
+    this._selectedFilterTags = [];
+    this._authorFilter = '';
+    this._dateFilter = 'all';
     this._indexedCount = 0;
     this._activeScope = 'all';
     this._sortMode = 'relevance';
@@ -107,7 +112,7 @@ export default class SearchView {
     this._abortController = new AbortController();
     const { signal } = this._abortController;
 
-    this._unmountStyles = await mountViewStyles(this.basePath, 'styles/search.css?v=1', 'search');
+    this._unmountStyles = await mountViewStyles(this.basePath, 'styles/search.css?v=2', 'search');
     if (this._destroyed) return;
 
     this._bindEvents(signal);
@@ -162,6 +167,140 @@ export default class SearchView {
       this._sortMode = sortSel.value || 'relevance';
       this._renderResults();
     }, { signal });
+
+    const authorSel = this.$('#blogFilterAuthor');
+    const dateSel = this.$('#blogFilterDate');
+    const tagInput = this.$('#blogFilterTagInput');
+    const tagDropdown = this.$('#blogFilterTagDropdown');
+    const resetBtn = this.$('#blogResetFilters');
+
+    authorSel?.addEventListener('change', () => {
+      this._authorFilter = authorSel.value || '';
+      this._renderResults();
+    }, { signal });
+
+    dateSel?.addEventListener('change', () => {
+      this._dateFilter = dateSel.value || 'all';
+      this._renderResults();
+    }, { signal });
+
+    tagInput?.addEventListener('focus', () => this._renderTagDropdown(), { signal });
+    tagInput?.addEventListener('input', () => this._renderTagDropdown(), { signal });
+    tagInput?.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        tagDropdown?.classList.remove('open');
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const firstOpt = tagDropdown?.querySelector('[data-filter-tag]');
+        if (firstOpt) {
+          this._addFilterTag(firstOpt.dataset.filterTag);
+        }
+      }
+    }, { signal });
+
+    tagDropdown?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-filter-tag]');
+      if (btn) this._addFilterTag(btn.dataset.filterTag);
+    }, { signal });
+
+    this.$('#blogActiveFilterTags')?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-remove-filter-tag]');
+      if (btn) {
+        const lower = String(btn.dataset.removeFilterTag || '').toLowerCase();
+        this._selectedFilterTags = this._selectedFilterTags.filter(t => t.toLowerCase() !== lower);
+        this._renderActiveFilterTags();
+        this._renderTagDropdown();
+        this._renderResults();
+      }
+    }, { signal });
+
+    document.addEventListener('click', e => {
+      const wrap = this.container?.querySelector('.search-filter-group.is-tags');
+      if (wrap && !wrap.contains(e.target)) {
+        tagDropdown?.classList.remove('open');
+      }
+    }, { signal });
+
+    resetBtn?.addEventListener('click', () => {
+      if (input) input.value = '';
+      if (clearBtn) clearBtn.hidden = true;
+      this._activeScope = 'all';
+      this.container?.querySelectorAll('.search-scope-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.scope === 'all');
+      });
+      this._authorFilter = '';
+      if (authorSel) authorSel.value = '';
+      this._dateFilter = 'all';
+      if (dateSel) dateSel.value = 'all';
+      this._selectedFilterTags = [];
+      if (tagInput) tagInput.value = '';
+      this._sortMode = 'relevance';
+      if (sortSel) sortSel.value = 'relevance';
+      this._renderActiveFilterTags();
+      this._renderResults();
+    }, { signal });
+  }
+
+  _populateFilterOptions() {
+    const authorSel = this.$('#blogFilterAuthor');
+    const authors = [...new Set(this._blogs.map(b => b.authorName).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b));
+    if (authorSel) {
+      authorSel.innerHTML = '<option value="">All Authors</option>' +
+        authors.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
+      authorSel.value = this._authorFilter;
+    }
+
+    const tagSet = new Set();
+    this._blogs.forEach(b => b.tags.forEach(t => tagSet.add(t)));
+    this._allTags = [...tagSet].sort((a, b) => a.localeCompare(b));
+  }
+
+  _addFilterTag(tag) {
+    const clean = String(tag || '').trim();
+    if (!clean) return;
+    if (!this._selectedFilterTags.some(t => t.toLowerCase() === clean.toLowerCase())) {
+      this._selectedFilterTags.push(clean);
+    }
+    const tagInput = this.$('#blogFilterTagInput');
+    if (tagInput) tagInput.value = '';
+    this.$('#blogFilterTagDropdown')?.classList.remove('open');
+    this._renderActiveFilterTags();
+    this._renderResults();
+  }
+
+  _renderActiveFilterTags() {
+    const wrap = this.$('#blogActiveFilterTags');
+    if (!wrap) return;
+    wrap.innerHTML = this._selectedFilterTags.map(t => `
+      <span class="search-active-tag-chip">
+        <span>${escapeHtml(t)}</span>
+        <button type="button" data-remove-filter-tag="${escapeHtml(t)}" aria-label="Remove ${escapeHtml(t)}">&times;</button>
+      </span>
+    `).join('');
+  }
+
+  _renderTagDropdown() {
+    const tagInput = this.$('#blogFilterTagInput');
+    const dropdown = this.$('#blogFilterTagDropdown');
+    if (!tagInput || !dropdown) return;
+
+    const q = tagInput.value.trim();
+    const selectedLower = new Set(this._selectedFilterTags.map(t => t.toLowerCase()));
+    const available = this._allTags.filter(t => !selectedLower.has(t.toLowerCase()));
+    const { matches, isFuzzy } = findSmartTagMatches(available, q);
+
+    if (!matches.length) {
+      dropdown.innerHTML = `<div class="search-tag-dropdown-head">${q ? 'No matching tags' : 'No tags available'}</div>`;
+      dropdown.classList.add('open');
+      return;
+    }
+
+    const head = `<div class="search-tag-dropdown-head">${!q ? 'Available Tags' : (isFuzzy ? 'Closest Matches' : 'Matching Tags')}</div>`;
+    dropdown.innerHTML = head + matches.map(t => `
+      <button type="button" class="search-tag-opt" data-filter-tag="${escapeHtml(t)}">${escapeHtml(t)}</button>
+    `).join('');
+    dropdown.classList.add('open');
   }
 
   async _loadAndIndexBlogs(signal) {
@@ -199,6 +338,7 @@ export default class SearchView {
         loadedFull: false
       }));
 
+      this._populateFilterOptions();
       this._renderResults();
 
       if (!this._blogs.length) {
@@ -304,9 +444,28 @@ export default class SearchView {
     if (!listEl || !statusEl) return;
 
     const query = (input?.value || '').trim();
+    const resetBtn = this.$('#blogResetFilters');
+    const hasFilters = Boolean(
+      query ||
+      this._activeScope !== 'all' ||
+      this._authorFilter ||
+      this._dateFilter !== 'all' ||
+      this._selectedFilterTags.length > 0
+    );
+    if (resetBtn) resetBtn.hidden = !hasFilters;
+
+    const nowMs = Date.now();
+    const maxAgeMs = this._dateFilter !== 'all' ? Number(this._dateFilter) * 86400000 : 0;
+    const reqTagsLower = this._selectedFilterTags.map(t => t.toLowerCase());
     const results = [];
 
     for (const blog of this._blogs) {
+      if (this._authorFilter && blog.authorName !== this._authorFilter) continue;
+      if (maxAgeMs > 0 && (!blog.timestamp || nowMs - blog.timestamp > maxAgeMs)) continue;
+      if (reqTagsLower.length > 0) {
+        const blogTagsLower = new Set(blog.tags.map(t => t.toLowerCase()));
+        if (!reqTagsLower.every(rt => blogTagsLower.has(rt))) continue;
+      }
       const evalRes = this._scoreBlog(blog, query);
       if (evalRes.matched) {
         results.push({ blog, ...evalRes });
@@ -316,6 +475,8 @@ export default class SearchView {
     results.sort((a, b) => {
       if (this._sortMode === 'newest') return b.blog.timestamp - a.blog.timestamp;
       if (this._sortMode === 'oldest') return a.blog.timestamp - b.blog.timestamp;
+      if (this._sortMode === 'title-asc') return a.blog.title.localeCompare(b.blog.title);
+      if (this._sortMode === 'title-desc') return b.blog.title.localeCompare(a.blog.title);
       if (query && b.score !== a.score) return b.score - a.score;
       return b.blog.timestamp - a.blog.timestamp;
     });

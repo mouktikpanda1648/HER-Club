@@ -44,7 +44,47 @@
           <option value="relevance">Sort: Relevance</option>
           <option value="newest">Sort: Newest</option>
           <option value="oldest">Sort: Oldest</option>
+          <option value="title-asc">Sort: Title A–Z</option>
+          <option value="title-desc">Sort: Title Z–A</option>
         </select>
+      </div>
+
+      <div class="search-filters-row" aria-label="Additional filters">
+        <div class="search-filter-group">
+          <label for="blogFilterAuthor" class="search-scope-label">Author</label>
+          <select id="blogFilterAuthor" class="search-filter-select">
+            <option value="">All Authors</option>
+          </select>
+        </div>
+
+        <div class="search-filter-group">
+          <label for="blogFilterDate" class="search-scope-label">Date</label>
+          <select id="blogFilterDate" class="search-filter-select">
+            <option value="all">Any Time</option>
+            <option value="7">Last 7 Days</option>
+            <option value="30">Last 30 Days</option>
+            <option value="90">Last 90 Days</option>
+            <option value="365">Last Year</option>
+          </select>
+        </div>
+
+        <div class="search-filter-group is-tags">
+          <label for="blogFilterTagInput" class="search-scope-label">Filter by Tags</label>
+          <div class="search-tag-input-wrap">
+            <i class="bi bi-tags" aria-hidden="true"></i>
+            <input
+              type="text"
+              id="blogFilterTagInput"
+              class="search-tag-input"
+              placeholder="Search &amp; select tags..."
+              autocomplete="off"
+            />
+          </div>
+          <div id="blogFilterTagDropdown" class="search-tag-dropdown" role="listbox"></div>
+          <div id="blogActiveFilterTags" class="search-active-tags"></div>
+        </div>
+
+        <button type="button" id="blogResetFilters" class="search-reset-btn" hidden>Clear Filters</button>
       </div>
     </div>
   </section>

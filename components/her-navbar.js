@@ -459,10 +459,11 @@
       const searchButtonHtml = `
         <a href="${escapeHtml(searchHref)}"
            data-route="/search"
-           class="her-icon-action-btn${active === 'search' ? ' active' : ''}"
+           class="her-icon-action-btn has-label${active === 'search' ? ' active' : ''}"
            aria-label="Search Blogs"
            title="Search Blogs">
           <i class="bi bi-search" aria-hidden="true"></i>
+          <span>Blogs</span>
         </a>
       `;
 
