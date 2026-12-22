@@ -820,9 +820,21 @@ export default class MatchmakingView {
     let candidates = statusFiltered;
     if (this.selectedTags.length > 0) {
       const tagMatched = statusFiltered.filter(prof => prof.match.matchCount > 0);
-      candidates = tagMatched.length > 0
-        ? tagMatched
-        : statusFiltered.filter(prof => typeof prof.backendScore === 'number' && prof.backendScore > 0);
+      if (tagMatched.length > 0) {
+        candidates = tagMatched;
+      } else {
+        const SCORE_TIERS = [0.95, 0.90, 0.85, 0.80, 0.75, 0.70, 0.65, 0.60, 0.55, 0.50, 0.40, 0.30, 0.20, 0.01];
+        candidates = [];
+        for (const threshold of SCORE_TIERS) {
+          const tierMatches = statusFiltered.filter(
+            prof => typeof prof.backendScore === 'number' && prof.backendScore >= threshold
+          );
+          if (tierMatches.length > 0) {
+            candidates = tierMatches;
+            break;
+          }
+        }
+      }
     }
 
     const enriched = candidates.sort((a, b) => {
@@ -985,18 +997,24 @@ export default class MatchmakingView {
           })
           .catch(() => {});
       }
-      try {
-        const matched = await window.HERApi.matchPIs({ accepting_only: false, limit: 50 }, signal);
-        if (this._destroyed) return;
-        if (Array.isArray(matched) && matched.length) {
-          this._professors = matched.map((pi, idx) => this._mapPiToProfessor(pi, idx));
-          this._renderProfessors();
-          return;
+      const activeTags = this.selectedTags
+        .map(tag => String(tag?.name || '').trim())
+        .filter(Boolean)
+        .slice(0, 20);
+      if (activeTags.length > 0) {
+        try {
+          const matched = await window.HERApi.matchPIs({ t: activeTags, accepting_only: false, limit: 50 }, signal);
+          if (this._destroyed) return;
+          if (Array.isArray(matched) && matched.length) {
+            this._professors = matched.map((pi, idx) => this._mapPiToProfessor(pi, idx));
+            this._renderProfessors();
+            return;
+          }
+          console.warn('[HER Club] Backend /api/pi/match returned 0 matches — trying /api/pi.');
+        } catch (matchErr) {
+          if (matchErr && matchErr.name === 'AbortError') return;
+          console.warn('[HER Club] Backend /api/match unavailable — trying /api/pi.', matchErr?.message || matchErr);
         }
-        console.warn('[HER Club] Backend /api/match returned 0 matches — trying /api/pi.');
-      } catch (matchErr) {
-        if (matchErr && matchErr.name === 'AbortError') return;
-        console.warn('[HER Club] Backend /api/match unavailable — trying /api/pi.', matchErr?.message || matchErr);
       }
     }
 
