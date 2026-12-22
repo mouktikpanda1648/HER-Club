@@ -205,7 +205,7 @@ export default class MatchmakingView {
     this._destroyed = false;
 
     // View state
-    this.selectedTags = DEFAULT_STUDENT_TAGS.map(t => ({ ...t }));
+    this.selectedTags = this._getUserDefaultTags();
     this._professors = [...PROFESSORS];
     this._myRequestsByPi = new Map();
     this.statusFilter = 'all';
@@ -224,6 +224,28 @@ export default class MatchmakingView {
     this.openedAtScrollY = null;
 
     this._dom = {};
+  }
+
+  _getUserDefaultTags() {
+    const user = (typeof window !== 'undefined' && window.HerAuth && typeof window.HerAuth.getUser === 'function')
+      ? window.HerAuth.getUser()
+      : null;
+    const rawTags = Array.isArray(user?.tags) ? user.tags.map(t => String(t || '').trim()).filter(Boolean) : [];
+    if (!rawTags.length) {
+      return DEFAULT_STUDENT_TAGS.map(t => ({ ...t }));
+    }
+    const seen = new Set();
+    const out = [];
+    rawTags.forEach(name => {
+      const lower = name.toLowerCase();
+      if (seen.has(lower)) return;
+      seen.add(lower);
+      const official = OFFICIAL_LOOKUP.get(lower);
+      out.push(official
+        ? { name: official.name, official: true, vertical: official.vertical }
+        : { name, official: false, vertical: 'Custom' });
+    });
+    return out;
   }
 
   async init() {
@@ -647,7 +669,7 @@ export default class MatchmakingView {
   }
 
   _resetProfileTags() {
-    this.selectedTags = DEFAULT_STUDENT_TAGS.map(tag => ({ ...tag }));
+    this.selectedTags = this._getUserDefaultTags();
     this._refreshTagViews();
   }
 
@@ -917,7 +939,7 @@ export default class MatchmakingView {
   }
 
   _resetAllFilters() {
-    this.selectedTags = DEFAULT_STUDENT_TAGS.map(tag => ({ ...tag }));
+    this.selectedTags = this._getUserDefaultTags();
     if (this._dom.searchInput) this._dom.searchInput.value = '';
     this._setSortMode('best-match');
     this._setStatusFilter('all');
