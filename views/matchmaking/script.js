@@ -5,7 +5,8 @@
    removes every window, document, and DOM handler cleanly without leaks.
    ========================================================================== */
 
-import { showConfirmModal } from '../../lib/dialog.js';
+import { showConfirmModal, showAlertModal } from '../../lib/dialog.js';
+import { findSmartTagMatches } from '../../lib/tag-picker.js';
 
 const VERTICAL_CATALOG = {
   Quantum: [
@@ -593,12 +594,13 @@ export default class MatchmakingView {
     return this.selectedTags.some(tag => tag.name.toLowerCase() === lower);
   }
 
-  _getFilteredOfficialMatches(lowerQuery, limit) {
-    return OFFICIAL_TAGS.filter(
-      tag =>
-        !this._isTagSelected(tag.name) &&
-        (tag.name.toLowerCase().includes(lowerQuery) || tag.vertical.toLowerCase().includes(lowerQuery))
-    ).slice(0, limit);
+  _getSmartOfficialMatches(query, limit = 0) {
+    const unselected = OFFICIAL_TAGS.filter(tag => !this._isTagSelected(tag.name));
+    const { matches, isFuzzy } = findSmartTagMatches(unselected, query, tag => tag.name);
+    return {
+      matches: limit > 0 ? matches.slice(0, limit) : matches,
+      isFuzzy
+    };
   }
 
   _renderRemovableChip(tag) {
@@ -642,6 +644,24 @@ export default class MatchmakingView {
         cancelText: 'Cancel'
       });
       if (!confirmed || this._destroyed) return;
+
+      if (window.HERApi?.isConfigured?.() && window.HerAuth?.hasBackendSession?.()) {
+        try {
+          await window.HERApi.createTag({ name: clean, vertical_ids: [] }, this._abortController?.signal);
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          if (!err || err.status !== 409) {
+            console.warn(`[HER Club] Could not persist custom tag "${clean}" to /api/tags:`, err?.message || err);
+            await showAlertModal({
+              title: 'Could Not Save Tag',
+              message: (err && err.message) || `Failed to save "${clean}" to the database.`,
+              danger: true
+            });
+            return;
+          }
+        }
+      }
+
       if (!OFFICIAL_LOOKUP.has(clean.toLowerCase())) {
         const entry = { name: clean, vertical: 'Backend', trending: false };
         OFFICIAL_TAGS.push(entry);
@@ -654,14 +674,6 @@ export default class MatchmakingView {
         ? { name: officialMatch.name, official: true, vertical: officialMatch.vertical }
         : { name: clean, official: true, vertical: 'Backend' }
     );
-
-    if (!officialMatch && window.HERApi?.isConfigured?.() && window.HerAuth?.hasBackendSession?.()) {
-      window.HERApi.createTag({ name: clean, vertical_ids: [] }, this._abortController?.signal)
-        .catch(err => {
-          if (err && (err.name === 'AbortError' || err.status === 409)) return;
-          console.warn(`[HER Club] Could not persist custom tag "${clean}" to /api/tags:`, err?.message || err);
-        });
-    }
 
     if (searchInput) searchInput.value = '';
     if (extSearchInput) extSearchInput.value = '';
@@ -691,19 +703,10 @@ export default class MatchmakingView {
   }
 
   _getRecommendedTags() {
-    const activeVerticals = new Set(
-      this.selectedTags.filter(tag => tag.official).map(tag => tag.vertical)
-    );
-
-    const related = OFFICIAL_TAGS.filter(
-      tag => activeVerticals.has(tag.vertical) && !this._isTagSelected(tag.name)
-    ).slice(0, 4);
-
-    const trending = OFFICIAL_TAGS.filter(
-      tag => tag.trending && !this._isTagSelected(tag.name) && !related.some(r => r.name === tag.name)
-    ).slice(0, 4);
-
-    return { related, trending };
+    const related = OFFICIAL_TAGS
+      .filter(tag => !this._isTagSelected(tag.name))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return { related, trending: [] };
   }
 
   _renderDropdownOption(item, query = '') {
@@ -740,13 +743,13 @@ export default class MatchmakingView {
       }
     } else {
       const lowerQ = q.toLowerCase();
-      const matches = this._getFilteredOfficialMatches(lowerQ, 7);
+      const { matches, isFuzzy } = this._getSmartOfficialMatches(q);
       const exactOfficialExists = OFFICIAL_LOOKUP.has(lowerQ);
       const alreadySelected = this._isTagSelected(q);
 
       if (matches.length > 0) {
-        html += '<div class="dropdown-section-head">Matching Tags</div>';
-        html += matches.map(item => this._renderDropdownOption(item, q)).join('');
+        html += `<div class="dropdown-section-head">${isFuzzy ? 'Closest Matches' : 'Matching Tags'}</div>`;
+        html += matches.map(item => this._renderDropdownOption(item, isFuzzy ? '' : q)).join('');
       }
 
       if (!exactOfficialExists && !alreadySelected) {
@@ -862,7 +865,7 @@ export default class MatchmakingView {
         .join('');
     } else {
       const lowerQ = q.toLowerCase();
-      const matches = this._getFilteredOfficialMatches(lowerQ, 8);
+      const { matches } = this._getSmartOfficialMatches(q, 8);
       chipsHtml = matches
         .map(tag => `
           <button type="button" class="ext-suggest-chip" data-tag="${escapeHtml(tag.name)}">
@@ -980,11 +983,11 @@ export default class MatchmakingView {
         if (this.sortMode === 'name-asc') {
           return a.name.localeCompare(b.name);
         }
-        if (b.match.matchCount !== a.match.matchCount) {
-          return b.match.matchCount - a.match.matchCount;
-        }
         if (typeof b.backendScore === 'number' && typeof a.backendScore === 'number' && b.backendScore !== a.backendScore) {
           return b.backendScore - a.backendScore;
+        }
+        if (b.match.matchCount !== a.match.matchCount) {
+          return b.match.matchCount - a.match.matchCount;
         }
         return Number(b.isOpen) - Number(a.isOpen);
       });
@@ -1033,6 +1036,7 @@ export default class MatchmakingView {
         <div class="vertical-strip">
           <i class="bi bi-diagram-3"></i>
           <span>${escapeHtml(prof.vertical)}</span>
+          ${typeof prof.backendScore === 'number' ? `<span style="margin-left:auto;font-weight:700;opacity:.9;">${Math.round(prof.backendScore * 100)}% match</span>` : ''}
         </div>
 
         <p class="prof-bio">${escapeHtml(prof.bio)}</p>
