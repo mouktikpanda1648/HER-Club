@@ -12,6 +12,11 @@ export const ROUTES = {
     title: 'HER Club · IIIT Bhubaneswar — Higher Studies, Entrepreneurship, Research',
     navKey: 'home'
   },
+  '/about': {
+    view: 'about',
+    title: 'About Us · HER Club — IIIT Bhubaneswar',
+    navKey: 'about'
+  },
   '/login': {
     view: 'login',
     title: 'Member Sign In · HER Club',
