@@ -155,13 +155,6 @@ export default class HomeView {
 
     this.router?.hydrateLinks(this.container);
 
-    // Hero Join CTA smooth scroll
-    const joinCta = this.$('#heroJoinCta');
-    joinCta?.addEventListener('click', e => {
-      e.preventDefault();
-      this.$('#join')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, { signal });
-
     // 2. Announcement Marquee & Collapse
     const annTrack = this.$('#announcementTrack');
     const annList = this.$('#announcementList');
