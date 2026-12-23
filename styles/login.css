@@ -437,11 +437,28 @@
 }
 
 @media (max-width: 575.98px) {
+  .login-main {
+    padding: 1.25rem 0.75rem 3rem;
+  }
+  .login-shell {
+    box-shadow: 4px 4px 0 var(--line);
+  }
   .login-body {
-    padding: 1.35rem;
+    padding: 1.25rem;
+  }
+  .login-title {
+    font-size: 1.35rem;
   }
   .form-grid,
-  .session-links {
+  .session-links,
+  .link-add-row {
     grid-template-columns: 1fr;
+  }
+  .form-actions {
+    flex-direction: column;
+  }
+  .form-actions > * {
+    width: 100%;
+    justify-content: center;
   }
 }

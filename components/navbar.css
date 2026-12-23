@@ -543,7 +543,10 @@ her-navbar {
     display: none;
     flex-basis: 100%;
     width: 100%;
-    padding: 0.65rem 0 0.35rem;
+    max-height: calc(100dvh - 56px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 0.75rem 0 0.85rem;
     margin-top: 0.45rem;
     border-top: 1px dashed var(--line, rgba(0, 0, 0, 0.2));
   }
@@ -555,27 +558,34 @@ her-navbar {
   .her-nav-list {
     flex-direction: column;
     align-items: stretch;
-    gap: 0.15rem;
+    gap: 0.2rem;
   }
 
   .her-navbar-shell .nav-link {
     width: 100%;
+    min-height: 42px;
     justify-content: space-between;
-    padding: 0.5rem 0.35rem !important;
+    padding: 0.55rem 0.5rem !important;
+    font-size: 0.8rem;
   }
 
   .her-navbar-shell .nav-link::after {
-    left: 0.35rem;
-    right: 0.35rem;
+    left: 0.5rem;
+    right: 0.5rem;
   }
 
   .her-nav-dropdown {
     position: static;
     border: 0;
     border-left: 2px solid var(--line, #1b1b1b);
-    margin: 0.2rem 0 0.4rem 0.65rem;
+    margin: 0.2rem 0 0.45rem 0.65rem;
     padding: 0.15rem 0;
     background: transparent;
+  }
+
+  .her-dropdown-link {
+    padding: 0.55rem 0.75rem;
+    min-height: 38px;
   }
 
   .her-desktop-auth {
@@ -584,10 +594,36 @@ her-navbar {
 
   .her-mobile-auth {
     display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    margin-top: 0.55rem;
-    padding-top: 0.55rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+    margin-top: 0.65rem;
+    padding-top: 0.75rem;
     border-top: 1px dashed var(--line, rgba(0, 0, 0, 0.2));
+  }
+}
+
+@media (max-width: 575.98px) {
+  .her-navbar-shell .brand {
+    font-size: 1.2rem;
+    gap: 0.28rem;
+  }
+  .her-navbar-shell .nav-iiit-logo {
+    height: 24px;
+  }
+  .her-nav-actions {
+    gap: 0.32rem;
+  }
+  .her-navbar-shell .her-icon-action-btn.has-label {
+    padding: 0 0.5rem;
+    font-size: 0.62rem;
+    gap: 0.3rem;
+  }
+  .her-mobile-auth > * {
+    flex: 1 1 calc(50% - 0.3rem);
+    justify-content: center;
+  }
+  .her-mobile-auth .her-user-pill {
+    flex-basis: 100%;
   }
 }

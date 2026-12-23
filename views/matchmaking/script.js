@@ -886,13 +886,17 @@ export default class MatchmakingView {
            Notify When Open <i class="bi bi-bell"></i>
          </button>`;
 
+    const profNameHtml = prof.profileLink
+      ? `<a href="${escapeHtml(prof.profileLink)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">${escapeHtml(prof.name)}</a>`
+      : `<a href="#" style="color:inherit;text-decoration:none;cursor:default;" aria-disabled="true" onclick="return false;">${escapeHtml(prof.name)}</a>`;
+
     return `
       <article class="prof-card ${prof.isOpen ? '' : 'is-closed'}" style="--prof-g:${prof.grad}; --prof-glow:${prof.glow};">
         <div class="prof-card-top">
           <div class="prof-id-wrap">
             <div class="prof-monogram">${escapeHtml(prof.initials)}</div>
             <div>
-              <h2 class="prof-name">${escapeHtml(prof.name)}</h2>
+              <h2 class="prof-name">${profNameHtml}</h2>
               <span class="prof-dept">${escapeHtml(prof.dept)}</span>
             </div>
           </div>

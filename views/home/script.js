@@ -89,6 +89,15 @@ const PARTNERS = [
   ['MPG', 'Max-Planck-Gesellschaft', 'Hamburg', 'images/logos/mpi_hamburg.png']
 ];
 
+const HOME_PIS = [
+  { name: 'Dr. Ayushi Singhania', institute: 'Deloitte, USA', photo: '', profileLink: '' },
+  { name: 'Dr. Mriganka Mandal', institute: 'ISI Calcutta', photo: '', profileLink: '' },
+  { name: 'Dr. Ritajit Majumdar', institute: 'IBM Quantum', photo: '', profileLink: '' },
+  { name: 'Dr. Rahgowrav Cheenikundil', institute: 'University of Oulu, Finland', photo: '', profileLink: '' },
+  { name: 'Dr. Satyajit Rath', institute: 'CSIR-IMMT', photo: '', profileLink: '' },
+  { name: 'Dr. Anita Pahi', institute: 'QNu Labs', photo: '', profileLink: '' }
+];
+
 const HERO_LINES = [
   'From being placed to being <span class="grad-text">irreplaceable.</span>',
   'Why pursue an <span class="grad-text">MS or PhD abroad?</span>',
@@ -783,6 +792,7 @@ export default class HomeView {
           <div class="partner-logo-box">
             <img src="${this._asset(logo)}" alt="${n} logo" loading="lazy" data-seal="${s}">
           </div>
+          <span class="partner-name">${n}</span>
         </div>`).join('');
       marquee.innerHTML = pHTML + pHTML;
 
@@ -794,6 +804,32 @@ export default class HomeView {
           img.replaceWith(sp);
         }, { once: true });
       });
+    }
+
+    // 10b. Featured PIs Marquee
+    const piMarquee = this.$('#piMarquee');
+    if (piMarquee) {
+      const escPi = (s) => String(s ?? '').replace(/[&<>"']/g, c => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+      ));
+      const piHTML = HOME_PIS.map(pi => {
+        const initials = pi.name.replace(/^Dr\.?\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'PI';
+        const photoHtml = pi.photo
+          ? `<img src="${escPi(this._asset(pi.photo))}" alt="${escPi(pi.name)}" loading="lazy">`
+          : `<span class="pi-marquee-initials" aria-hidden="true">${escPi(initials)}</span>`;
+        const nameHtml = pi.profileLink
+          ? `<a href="${escPi(pi.profileLink)}" target="_blank" rel="noopener noreferrer" class="pi-marquee-name">${escPi(pi.name)}</a>`
+          : `<a href="#" class="pi-marquee-name is-placeholder" aria-disabled="true" onclick="return false;">${escPi(pi.name)}</a>`;
+        return `
+          <article class="pi-marquee-card">
+            <div class="pi-marquee-photo">${photoHtml}</div>
+            <div class="pi-marquee-meta">
+              ${nameHtml}
+              <span class="pi-marquee-inst">${escPi(pi.institute)}</span>
+            </div>
+          </article>`;
+      }).join('');
+      piMarquee.innerHTML = piHTML + piHTML;
     }
 
     // 11. Sign-up Form (POST /api/mail when backend configured)

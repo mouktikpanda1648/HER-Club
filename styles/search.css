@@ -533,6 +533,21 @@
 }
 
 @media (max-width: 680px) {
+  .search-panel-body {
+    padding: 1rem;
+  }
+  .search-options-row,
+  .search-filters-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .search-filter-group,
+  .search-filter-group.is-tags,
+  .search-sort-select,
+  .search-reset-btn {
+    width: 100%;
+    min-width: 0;
+  }
   .search-result-card {
     grid-template-columns: 1fr;
   }

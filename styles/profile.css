@@ -720,14 +720,32 @@
 }
 
 @media (max-width: 600px) {
+  .profile-wrapper {
+    padding: 1rem 0.75rem 3.5rem;
+  }
+  .profile-hero-card,
+  .hero-card {
+    padding: 1.15rem;
+  }
   .hero-left {
     flex-direction: column;
     flex-basis: 100%;
+  }
+  .profile-avatar-box {
+    width: 64px;
+    height: 64px;
+    font-size: 1.35rem;
+  }
+  .profile-name {
+    font-size: 1.38rem;
   }
   .form-row-2,
   .hero-actions {
     grid-template-columns: 1fr;
     flex-direction: column;
+  }
+  .profile-architectural-modal .modal-body {
+    padding: 1rem;
   }
   .profile-architectural-modal .modal-footer > * {
     flex: 1;
