@@ -908,12 +908,34 @@ a{color:inherit}
   color: var(--ink);
   text-decoration: none;
   line-height: 1.25;
+  cursor: pointer;
+  transition: color 0.18s ease;
 }
-.pi-marquee-name:not(.is-placeholder):hover {
-  text-decoration: underline;
+.pi-marquee-name:hover,
+.pi-profile-link:hover {
+  color: #003a7a !important;
+  text-decoration: underline !important;
 }
-.pi-marquee-name.is-placeholder {
-  cursor: default;
+.pi-marquee-name:active,
+.pi-profile-link:active {
+  color: #b3182f !important;
+}
+[data-theme="dark"] .pi-marquee-name:hover,
+[data-theme="dark"] .pi-profile-link:hover {
+  color: #4aa3b8 !important;
+}
+[data-theme="dark"] .pi-marquee-name:active,
+[data-theme="dark"] .pi-profile-link:active {
+  color: #f9d27a !important;
+}
+.pi-profile-link {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  transition: color 0.18s ease;
 }
 .pi-marquee-inst {
   display: inline-block;

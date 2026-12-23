@@ -895,8 +895,8 @@ export default class MatchmakingView {
          </button>`;
 
     const profNameHtml = prof.profileLink
-      ? `<a href="${escapeHtml(prof.profileLink)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:0.32rem;"><span>${escapeHtml(prof.name)}</span><i class="bi bi-arrow-up-right" style="font-size:0.75em;opacity:0.75;" aria-hidden="true"></i></a>`
-      : `<a href="#" style="color:inherit;text-decoration:none;cursor:default;display:inline-flex;align-items:center;gap:0.32rem;" aria-disabled="true" onclick="return false;"><span>${escapeHtml(prof.name)}</span><i class="bi bi-arrow-up-right" style="font-size:0.75em;opacity:0.45;" aria-hidden="true"></i></a>`;
+      ? `<a href="${escapeHtml(prof.profileLink)}" target="_blank" rel="noopener noreferrer" class="pi-profile-link"><span>${escapeHtml(prof.name)}</span><i class="bi bi-arrow-up-right" style="font-size:0.75em;opacity:0.75;" aria-hidden="true"></i></a>`
+      : `<a href="#" class="pi-profile-link is-placeholder" aria-disabled="true" onclick="return false;"><span>${escapeHtml(prof.name)}</span><i class="bi bi-arrow-up-right" style="font-size:0.75em;opacity:0.55;" aria-hidden="true"></i></a>`;
 
     return `
       <article class="prof-card ${prof.isOpen ? '' : 'is-closed'}" style="--prof-g:${prof.grad}; --prof-glow:${prof.glow};">
