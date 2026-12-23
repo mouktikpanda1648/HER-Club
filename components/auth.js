@@ -187,7 +187,7 @@
     login(userData) {
       const verticals = Array.isArray(userData.verticals)
         ? userData.verticals
-        : String(userData.verticals || userData.vertical || 'Research & Dev')
+        : String(userData.verticals || userData.vertical || '')
             .split(',')
             .map(s => s.trim())
             .filter(Boolean);
@@ -204,13 +204,13 @@
         id: userData.id || 'usr_' + Math.random().toString(36).slice(2, 8),
         name: String(userData.name || 'HER Club Member').trim(),
         email: String(userData.email || '').trim(),
-        student_id: String(userData.student_id || 'B126116').trim().toUpperCase(),
-        channel: String(userData.channel || 'Research & Dev').trim(),
-        vertical: String(userData.vertical || 'quantum').trim(),
+        student_id: String(userData.student_id || '').trim().toUpperCase(),
+        channel: String(userData.channel || '').trim(),
+        vertical: String(userData.vertical || '').trim(),
         verticals,
         tags,
         profile_link: profileLinks,
-        year: String(userData.year || '2nd Year').trim(),
+        year: String(userData.year || '').trim(),
         bio,
         desc: bio,
         avatar: String(userData.avatar || '').trim(),
