@@ -814,7 +814,7 @@ export default class HomeView {
       ));
       const piHTML = HOME_PIS.map(pi => {
         const photoHtml = pi.photo
-          ? `<img src="${escPi(this._asset(pi.photo))}" alt="${escPi(pi.name)}" loading="lazy">`
+          ? `<img src="${escPi(this._asset(pi.photo))}" alt="${escPi(pi.name)}">`
           : `<svg class="pi-marquee-avatar-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
                <circle cx="32" cy="23" r="11" fill="currentColor" opacity="0.92"/>
                <path d="M12 56c0-11.046 8.954-18 20-18s20 6.954 20 18" fill="currentColor" opacity="0.92"/>
