@@ -908,23 +908,17 @@ a{color:inherit}
   color: var(--ink);
   text-decoration: none;
   line-height: 1.25;
-  cursor: pointer;
-  transition: color 0.18s ease;
 }
-.pi-marquee-name:hover,
 .pi-profile-link:hover {
   color: #003a7a !important;
   text-decoration: underline !important;
 }
-.pi-marquee-name:active,
 .pi-profile-link:active {
   color: #b3182f !important;
 }
-[data-theme="dark"] .pi-marquee-name:hover,
 [data-theme="dark"] .pi-profile-link:hover {
   color: #4aa3b8 !important;
 }
-[data-theme="dark"] .pi-marquee-name:active,
 [data-theme="dark"] .pi-profile-link:active {
   color: #f9d27a !important;
 }

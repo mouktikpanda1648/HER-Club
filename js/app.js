@@ -136,7 +136,7 @@ function bootstrapApp() {
     },
     isAuthenticated: () => Boolean(window.HerAuth && window.HerAuth.isLoggedIn()),
     authEventName: 'herclub:auth-changed',
-    authFallbackRoute: '/'
+    authFallbackRoute: '/login'
   });
 
   window.herApp = { basePath, router };

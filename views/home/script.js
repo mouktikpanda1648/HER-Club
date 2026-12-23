@@ -90,12 +90,12 @@ const PARTNERS = [
 ];
 
 const HOME_PIS = [
-  { name: 'Dr. Ayushi Singhania', institute: 'Deloitte, USA', photo: '', profileLink: '' },
-  { name: 'Dr. Mriganka Mandal', institute: 'ISI Calcutta', photo: '', profileLink: '' },
-  { name: 'Dr. Ritajit Majumdar', institute: 'IBM Quantum', photo: '', profileLink: '' },
-  { name: 'Dr. Rahgowrav Cheenikundil', institute: 'University of Oulu, Finland', photo: '', profileLink: '' },
-  { name: 'Dr. Satyajit Rath', institute: 'CSIR-IMMT', photo: '', profileLink: '' },
-  { name: 'Dr. Anita Pahi', institute: 'QNu Labs', photo: '', profileLink: '' }
+  { name: 'Dr. Ayushi Singhania', institute: 'Deloitte, USA', photo: 'images/pi/AYUSHI-SINGHANIA.jpeg' },
+  { name: 'Dr. Mriganka Mandal', institute: 'ISI Calcutta', photo: 'images/pi/Mriganka-Mandal.webp' },
+  { name: 'Dr. Ritajit Majumdar', institute: 'IBM Quantum', photo: 'images/pi/RITAJIT-MAJUMDAR.jpeg' },
+  { name: 'Dr. Rajgowrav Cheenikundil', institute: 'University of Oulu, Finland', photo: 'images/pi/RAJGOWRAV.jpeg' },
+  { name: 'Dr. Satyajit Rath', institute: 'CSIR-IMMT', photo: 'images/pi/SATYAJIT-RATH.png' },
+  { name: 'Dr. Anita Pahi', institute: 'QNu Labs', photo: 'images/pi/ANITA-PAHI.jpeg' }
 ];
 
 const HERO_LINES = [
@@ -813,27 +813,30 @@ export default class HomeView {
         { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
       ));
       const piHTML = HOME_PIS.map(pi => {
-        const vectorAvatar = `
-          <svg class="pi-marquee-avatar-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-            <circle cx="32" cy="23" r="11" fill="currentColor" opacity="0.92"/>
-            <path d="M12 56c0-11.046 8.954-18 20-18s20 6.954 20 18" fill="currentColor" opacity="0.92"/>
-          </svg>`;
         const photoHtml = pi.photo
           ? `<img src="${escPi(this._asset(pi.photo))}" alt="${escPi(pi.name)}" loading="lazy">`
-          : vectorAvatar;
-        const nameHtml = pi.profileLink
-          ? `<a href="${escPi(pi.profileLink)}" target="_blank" rel="noopener noreferrer" class="pi-marquee-name"><span>${escPi(pi.name)}</span> <i class="bi bi-arrow-up-right" style="font-size:0.75em;opacity:0.75;" aria-hidden="true"></i></a>`
-          : `<a href="#" class="pi-marquee-name is-placeholder" aria-disabled="true" onclick="return false;"><span>${escPi(pi.name)}</span> <i class="bi bi-arrow-up-right" style="font-size:0.75em;opacity:0.45;" aria-hidden="true"></i></a>`;
+          : `<svg class="pi-marquee-avatar-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+               <circle cx="32" cy="23" r="11" fill="currentColor" opacity="0.92"/>
+               <path d="M12 56c0-11.046 8.954-18 20-18s20 6.954 20 18" fill="currentColor" opacity="0.92"/>
+             </svg>`;
         return `
           <article class="pi-marquee-card">
             <div class="pi-marquee-photo">${photoHtml}</div>
             <div class="pi-marquee-meta">
-              ${nameHtml}
+              <span class="pi-marquee-name">${escPi(pi.name)}</span>
               <span class="pi-marquee-inst">${escPi(pi.institute)}</span>
             </div>
           </article>`;
       }).join('');
       piMarquee.innerHTML = piHTML + piHTML;
+      piMarquee.querySelectorAll('.pi-marquee-photo img').forEach(img => {
+        img.addEventListener('error', () => {
+          img.outerHTML = `<svg class="pi-marquee-avatar-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <circle cx="32" cy="23" r="11" fill="currentColor" opacity="0.92"/>
+            <path d="M12 56c0-11.046 8.954-18 20-18s20 6.954 20 18" fill="currentColor" opacity="0.92"/>
+          </svg>`;
+        }, { once: true });
+      });
     }
 
     // 11. Sign-up Form (POST /api/mail when backend configured)
