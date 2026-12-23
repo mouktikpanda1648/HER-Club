@@ -9,21 +9,6 @@ import { showAlertModal } from '../../lib/dialog.js';
 
 const IIIT_ROLL_EMAIL_RE = /^([a-zA-Z]\d{6})@iiit-bh\.ac\.in$/i;
 
-const FALLBACK_PROFILE_DATA = {
-  id: 'usr_8f72a9',
-  name: 'Mouktik Panda',
-  email: 'b126116@iiit-bh.ac.in',
-  student_id: 'B126116',
-  desc: 'Undergraduate researcher investigating quantum-resilient communication protocols and low-light computer vision systems at IIIT Bhubaneswar. Focused on turning classroom theory into reproducible benchmarks and open-source research artifacts.',
-  profile_link: [
-    { name: 'GitHub', link: 'https://github.com/mouktikpanda1648' },
-    { name: 'LinkedIn', link: 'https://linkedin.com/in/mouktikpanda' },
-    { name: 'Personal Site', link: 'https://mouktikpanda.dev' }
-  ],
-  tags: ['Quantum Simulation', 'Computer Vision', 'Post-Quantum Crypto', 'Deep-Tech', 'MS/PhD Track'],
-  verticals: ['Research Lead', 'Quantum & AI']
-};
-
 function escapeHtml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
