@@ -147,6 +147,11 @@ function bootstrapApp() {
   }
 
   router.init();
+
+  // Verify stored session + Ed25519 signing key on startup; auto-logout if invalid
+  if (window.HerAuth && typeof window.HerAuth.hasBackendSession === 'function' && window.HerAuth.hasBackendSession()) {
+    window.HerAuth.refreshMe().catch(() => {});
+  }
 }
 
 if (document.readyState === 'loading') {

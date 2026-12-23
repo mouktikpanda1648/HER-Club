@@ -256,7 +256,18 @@
       if (!subtle || typeof subtle.sign !== 'function') {
         throw new Error('Web Crypto Ed25519 is unavailable to sign request.');
       }
-      const keyPair = await this.ensureSigningKeyPair(false);
+      let keyPair = (_keyPairCache && _keyPairCache.privateKey && _keyPairCache.publicKeyB64)
+        ? _keyPairCache
+        : await readKeyPairFromIdb();
+      if (!keyPair || !keyPair.privateKey) {
+        if (this.hasBackendSession() || this.isLoggedIn()) {
+          this.logout();
+        }
+        const err = new Error('Session signing key is missing or expired. Please sign in again.');
+        err.status = 401;
+        throw err;
+      }
+      _keyPairCache = keyPair;
       const tsStr = String(Math.floor(Date.now() / 1000));
       const nonce = (global.crypto.randomUUID && global.crypto.randomUUID()) ||
         `${tsStr}-${Math.random().toString(36).slice(2, 14)}`;
