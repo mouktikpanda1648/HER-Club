@@ -331,7 +331,7 @@ a{color:inherit}
   align-items: center;
   gap: 2.8rem;
   width: max-content;
-  animation: annScroll 64s linear infinite;
+  animation: annScroll 64s linear -12s infinite;
   font-size: 0.88rem;
   font-weight: 500;
 }
@@ -1498,8 +1498,8 @@ a{color:inherit}
 .perk-art svg{width:min(72%,320px);position:relative;overflow:visible}
 .perk-body{display:flex;flex-direction:column;justify-content:center;padding:.5rem .3rem}
 .perk-body h3{font-weight:700;font-size:clamp(1.3rem,2.6vw,2.1rem);text-transform:uppercase;line-height:1.2;margin-bottom:1rem}
-.perk-body p{color:var(--muted);line-height:1.7;margin-bottom:.9rem; font-size: 0.8rem;}
-.perk-list{list-style:none;padding:0;margin:0 0 1.4rem;display:grid;gap:.4rem;font-size:.7rem}
+.perk-body p{color:var(--ink);line-height:1.7;margin-bottom:.9rem;font-size:0.96rem}
+.perk-list{list-style:none;padding:0;margin:0 0 1.4rem;display:grid;gap:.45rem;font-size:0.88rem;color:var(--ink)}
 .perk-list li{padding-left:1.4rem;position:relative}
 .perk-list li::before{content:"";position:absolute;left:0;top:.5em;width:.55rem;height:.55rem;background:var(--g,var(--g-e))}
 .perk-body .btn-grad{width:min(100%,380px);padding:1.1rem}
@@ -1878,5 +1878,47 @@ a{color:inherit}
   .her-loader-orbit-a,
   .her-loader-orbit-b {
     animation: none;
+  }
+}
+
+.announcement-label-icon {
+  display: none;
+}
+
+.announcement-drawer,
+.announcement-list {
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.announcement-item-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  text-decoration: none;
+  padding: 0.24rem 0.55rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.announcement-item-link:hover {
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+}
+
+@media (max-width: 575.98px) {
+  .announcement-label-icon {
+    display: inline-block;
+    font-size: 0.9rem;
+  }
+  .announcement-label-text {
+    display: none;
   }
 }

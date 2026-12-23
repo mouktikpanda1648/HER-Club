@@ -177,22 +177,18 @@ export default class HomeView {
 
     const renderAnnouncements = (items) => {
       if (!annTrack || !annList || !Array.isArray(items) || !items.length) return;
-      const tickerHTML = items.map(a => {
-        const dtRaw = a.datetime || a.date || '';
-        const formattedDt = formatAnnouncementDateTime(dtRaw);
-        return `
-          <span class="ann-item">
-            <span class="ann-item-title">${escapeAnn(a.title)}</span>
-            <span class="ann-item-sep" aria-hidden="true">&middot;</span>
-            <span class="ann-item-desc">${escapeAnn(a.desc)}</span>
-            <time class="ann-item-time" datetime="${escapeAnn(dtRaw)}"><i class="bi bi-clock" aria-hidden="true"></i> ${escapeAnn(formattedDt)}</time>
-          </span>`;
-      }).join('');
+      const tickerHTML = items.map(a => `
+        <span class="ann-item">
+          <span class="ann-item-title">${escapeAnn(a.title)}</span>
+        </span>`).join('');
       annTrack.innerHTML = tickerHTML + tickerHTML;
 
       annList.innerHTML = items.map(a => {
         const dtRaw = a.datetime || a.date || '';
         const formattedDt = formatAnnouncementDateTime(dtRaw);
+        const linkHtml = a.link
+          ? `<a class="announcement-item-link" href="${escapeAnn(a.link)}" target="_blank" rel="noopener noreferrer">Open Link <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>`
+          : '';
         return `
           <li>
             <div class="announcement-list-top">
@@ -201,7 +197,8 @@ export default class HomeView {
                 <i class="bi bi-calendar3" aria-hidden="true"></i> ${escapeAnn(formattedDt)}
               </time>
             </div>
-            <p class="announcement-item-desc">${escapeAnn(a.desc)}</p>
+            <p class="announcement-item-desc">${escapeAnn(a.desc || a.description || '')}</p>
+            ${linkHtml}
           </li>`;
       }).join('');
     };
@@ -234,38 +231,6 @@ export default class HomeView {
       } else {
         renderEmptyAnnouncements('No announcements at this time.');
       }
-    }
-
-    if (window.HERApi?.isConfigured?.()) {
-      const slugHints = {
-        quantum: ['quantum'],
-        ai_vision: ['ai', 'vision'],
-        remote_sensing: ['remote', 'sensing', 'geoscience'],
-        hardware_security: ['hardware', 'security', 'cyber'],
-        nanoelectronics_vlsi: ['nano', 'vlsi'],
-        spintronics: ['spintronics'],
-        robotics: ['robotics', 'drones', 'autonomous']
-      };
-      window.HERApi.listVerticals(false, signal)
-        .then(rows => {
-          if (!Array.isArray(rows) || !rows.length) {
-            console.warn('[HER Club] Backend /api/verticals returned 0 items.');
-            return;
-          }
-          DOMAINS.forEach(d => {
-            const hints = slugHints[d.slug] || [d.slug.replace(/_/g, ' ')];
-            const matched = rows.find(v => hints.some(h => String(v.name || '').toLowerCase().includes(h)));
-            if (matched) {
-              if (matched.name) d.name = matched.name;
-              if (matched.description) d.desc = matched.description;
-              if (matched.gradient) d.grad = matched.gradient;
-            }
-          });
-        })
-        .catch(err => {
-          if (err && err.name === 'AbortError') return;
-          console.warn('[HER Club] Could not fetch /api/verticals from backend.', err?.message || err);
-        });
     }
 
     if (annBar && annToggle && annDrawer && window.bootstrap?.Collapse) {
