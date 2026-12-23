@@ -276,9 +276,7 @@ export default class LoginView {
         (String(user.desc || user.description || '').trim() ||
          (Array.isArray(user.verticals) && user.verticals.length))
       );
-      const isNewAccount = this._isNewSignupUser(user);
-
-      if (!hasBackendDetails && isNewAccount) {
+      if (!hasBackendDetails) {
         this._needsOnboarding = true;
         this._googleLinked = true;
         await this._applyGoogleAccount(user?.email || '', user?.name || '', user);
