@@ -90,12 +90,12 @@ const PARTNERS = [
 ];
 
 const HOME_PIS = [
-  { name: 'Dr. Ayushi Singhania', institute: 'Deloitte, USA', photo: 'images/pi/AYUSHI-SINGHANIA.jpeg' },
-  { name: 'Dr. Mriganka Mandal', institute: 'ISI Calcutta', photo: 'images/pi/Mriganka-Mandal.webp' },
-  { name: 'Dr. Ritajit Majumdar', institute: 'IBM Quantum', photo: 'images/pi/RITAJIT-MAJUMDAR.jpeg' },
-  { name: 'Dr. Rajgowrav Cheenikundil', institute: 'University of Oulu, Finland', photo: 'images/pi/RAJGOWRAV.jpeg' },
-  { name: 'Dr. Satyajit Rath', institute: 'CSIR-IMMT', photo: 'images/pi/SATYAJIT-RATH.png' },
-  { name: 'Dr. Anita Pahi', institute: 'QNu Labs', photo: 'images/pi/ANITA-PAHI.jpeg' }
+  { name: 'Dr. Ayushi Singhania', institute: 'Deloitte, USA', photo: 'images/PI/AYUSHI-SINGHANIA.jpeg' },
+  { name: 'Dr. Mriganka Mandal', institute: 'ISI Calcutta', photo: 'images/PI/Mriganka-Mandal.webp' },
+  { name: 'Dr. Ritajit Majumdar', institute: 'IBM Quantum', photo: 'images/PI/RITAJIT-MAJUMDAR.jpeg' },
+  { name: 'Dr. Rajgowrav Cheenikundil', institute: 'University of Oulu, Finland', photo: 'images/PI/RAJGOWRAV.jpeg' },
+  { name: 'Dr. Satyajit Rath', institute: 'CSIR-IMMT', photo: 'images/PI/SATYAJIT-RATH.png' },
+  { name: 'Dr. Anita Pahi', institute: 'QNu Labs', photo: 'images/PI/ANITA-PAHI.jpeg' }
 ];
 
 const HERO_LINES = [
