@@ -249,6 +249,7 @@ export default class HomeView {
         hoverTimer = this._setTimeout(() => this._bsCollapse?.hide(), 220);
       }, { signal });
       annDrawer.addEventListener('wheel', e => {
+        e.stopPropagation();
         if (!annList) return;
         const canScroll = annList.scrollHeight > annList.clientHeight;
         if (!canScroll) {
@@ -429,6 +430,10 @@ export default class HomeView {
     if (!reduced) {
       window.addEventListener('wheel', e => {
         if (!channelsSec || window.innerWidth < 992 || e.ctrlKey) return;
+        if (annDrawer?.classList.contains('show') || annBar?.contains(e.target)) {
+          isGliding = false;
+          return;
+        }
         const channelsSnapTop = Math.max(0, cachedChannelsTop - 94);
         const y = window.scrollY;
         const inTransitionZone = (y < channelsSnapTop - 2) || (y <= channelsSnapTop + 12 && e.deltaY < 0);
