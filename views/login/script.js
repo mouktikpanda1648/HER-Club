@@ -267,6 +267,7 @@ export default class LoginView {
     const googleAuthErr = this.$('#googleAuthError');
     const googleBadgeText = this.$('#googleConnectedText');
     googleAuthErr?.classList.remove('is-visible');
+    this._authInProgress = true;
     try {
       const user = await window.HerAuth.loginWithGoogleToken(idToken);
       if (this._destroyed) return;
@@ -294,6 +295,8 @@ export default class LoginView {
         googleAuthErr.textContent = (err && err.message) || 'Backend authentication failed.';
         googleAuthErr.classList.add('is-visible');
       }
+    } finally {
+      this._authInProgress = false;
     }
   }
 
@@ -581,7 +584,7 @@ export default class LoginView {
     }, { signal });
 
     const onAuthChanged = () => {
-      if (!this._destroyed) this._renderSessionState();
+      if (!this._destroyed && !this._authInProgress) this._renderSessionState();
     };
     window.addEventListener('herclub:auth-changed', onAuthChanged, { signal });
     window.addEventListener('her-auth-change', onAuthChanged, { signal });
