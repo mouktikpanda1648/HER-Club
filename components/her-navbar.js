@@ -575,13 +575,6 @@
             </a>
 
             <div class="her-nav-collapse" id="herNavMenu">
-              <div class="her-mobile-menu-head">
-                <span class="her-mobile-menu-title">Menu</span>
-                <button type="button" class="her-mobile-close-btn" data-her-close-menu="true" aria-label="Close navigation menu">
-                  <i class="bi bi-x-lg" aria-hidden="true"></i>
-                  <span>Close</span>
-                </button>
-              </div>
               <ul class="her-nav-list">
                 ${navLinksHtml}
               </ul>
@@ -624,14 +617,30 @@
       };
 
       if (toggler && collapse) {
-        toggler.addEventListener('click', () => {
+        toggler.addEventListener('click', (e) => {
+          e.stopPropagation();
           syncMenuState(!collapse.classList.contains('is-open'));
         });
       }
 
-      this.querySelector('[data-her-close-menu="true"]')?.addEventListener('click', () => {
-        syncMenuState(false);
-      });
+      if (!this._outsideClickBound) {
+        this._outsideClickBound = true;
+        document.addEventListener('click', (e) => {
+          const menu = this.querySelector('#herNavMenu');
+          const btn = this.querySelector('.her-nav-toggler');
+          if (!menu || !menu.classList.contains('is-open')) return;
+          if (!menu.contains(e.target) && (!btn || !btn.contains(e.target))) {
+            menu.classList.remove('is-open');
+            if (btn) {
+              btn.setAttribute('aria-expanded', 'false');
+              btn.setAttribute('aria-label', 'Toggle navigation');
+              const icon = btn.querySelector('i');
+              if (icon) icon.className = 'bi bi-list';
+            }
+            this.querySelectorAll('.her-nav-item.is-open').forEach(li => li.classList.remove('is-open'));
+          }
+        });
+      }
 
       const themeBtn = this.querySelector('[data-her-theme-toggle]');
       if (themeBtn) {
