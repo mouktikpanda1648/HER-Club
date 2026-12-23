@@ -294,8 +294,8 @@ export default class ProfileView {
           }
         }
 
-        // 2. If still not found & signed in, enrich from GET /api/verticals/{id}/students
-        if (!foundProfile && window.HerAuth && window.HerAuth.hasBackendSession && window.HerAuth.hasBackendSession()) {
+        // 2. If still not found, enrich from public GET /api/verticals/{id}/students
+        if (!foundProfile) {
           try {
             const verticals = await window.HERApi.listVerticals(false, this._abortController?.signal);
             if (this._destroyed) return;
