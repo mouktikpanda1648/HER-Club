@@ -416,32 +416,26 @@ export default class ProfileView {
       }
     }
 
-    // Load baseline sample JSON then overlay authenticated session / backend fields
-    try {
-      const response = await fetch(`${this.basePath}data/profile_samp.json`, { cache: 'no-cache' });
-      if (!response.ok) throw new Error('HTTP ' + response.status);
-      this._profileState = await response.json();
-    } catch (_) {
-      this._profileState = structuredClone(FALLBACK_PROFILE_DATA);
-    }
-
-    if (this._destroyed) return;
+    this._profileState = {
+      id: '',
+      name: '',
+      email: '',
+      student_id: '',
+      desc: '',
+      profile_link: [],
+      tags: [],
+      verticals: []
+    };
 
     if (liveUser && liveUser.email) {
       if (liveUser.id) this._profileState.id = liveUser.id;
       if (liveUser.name) this._profileState.name = liveUser.name;
       if (liveUser.email) this._profileState.email = liveUser.email;
       if (liveUser.student_id) this._profileState.student_id = liveUser.student_id;
-      if (liveUser.desc || liveUser.bio) this._profileState.desc = liveUser.desc || liveUser.bio;
-      if (Array.isArray(liveUser.verticals) && liveUser.verticals.length) {
-        this._profileState.verticals = liveUser.verticals;
-      }
-      if (Array.isArray(liveUser.tags)) {
-        this._profileState.tags = liveUser.tags;
-      }
-      if (Array.isArray(liveUser.profile_link)) {
-        this._profileState.profile_link = liveUser.profile_link;
-      }
+      this._profileState.desc = String(liveUser.desc || liveUser.bio || '');
+      if (Array.isArray(liveUser.verticals)) this._profileState.verticals = liveUser.verticals;
+      if (Array.isArray(liveUser.tags)) this._profileState.tags = liveUser.tags;
+      if (Array.isArray(liveUser.profile_link)) this._profileState.profile_link = liveUser.profile_link;
     }
 
     this._syncOwnerActionsVisibility();
