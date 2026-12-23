@@ -261,6 +261,12 @@ export default class HomeView {
           e.preventDefault();
         }
       }, { passive: false, signal });
+      annDrawer.addEventListener('shown.bs.collapse', () => {
+        document.body.style.overflow = 'hidden';
+      }, { signal });
+      annDrawer.addEventListener('hidden.bs.collapse', () => {
+        document.body.style.overflow = '';
+      }, { signal });
       document.addEventListener('click', e => {
         if (!annBar.contains(e.target)) this._bsCollapse?.hide();
       }, { signal });
@@ -934,5 +940,6 @@ export default class HomeView {
 
     try { this._bsCollapse?.dispose(); } catch (_) {}
     this._bsCollapse = null;
+    document.body.style.overflow = '';
   }
 }
