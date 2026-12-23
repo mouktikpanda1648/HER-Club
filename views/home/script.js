@@ -248,6 +248,19 @@ export default class HomeView {
       annDrawer.addEventListener('mouseleave', () => {
         hoverTimer = this._setTimeout(() => this._bsCollapse?.hide(), 220);
       }, { signal });
+      annDrawer.addEventListener('wheel', e => {
+        if (!annList) return;
+        const canScroll = annList.scrollHeight > annList.clientHeight;
+        if (!canScroll) {
+          e.preventDefault();
+          return;
+        }
+        const atTop = annList.scrollTop <= 0 && e.deltaY < 0;
+        const atBottom = annList.scrollTop + annList.clientHeight >= annList.scrollHeight - 1 && e.deltaY > 0;
+        if (atTop || atBottom) {
+          e.preventDefault();
+        }
+      }, { passive: false, signal });
       document.addEventListener('click', e => {
         if (!annBar.contains(e.target)) this._bsCollapse?.hide();
       }, { signal });
