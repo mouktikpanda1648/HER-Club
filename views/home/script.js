@@ -813,10 +813,14 @@ export default class HomeView {
         { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
       ));
       const piHTML = HOME_PIS.map(pi => {
-        const initials = pi.name.replace(/^Dr\.?\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'PI';
+        const vectorAvatar = `
+          <svg class="pi-marquee-avatar-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <circle cx="32" cy="23" r="11" fill="currentColor" opacity="0.92"/>
+            <path d="M12 56c0-11.046 8.954-18 20-18s20 6.954 20 18" fill="currentColor" opacity="0.92"/>
+          </svg>`;
         const photoHtml = pi.photo
           ? `<img src="${escPi(this._asset(pi.photo))}" alt="${escPi(pi.name)}" loading="lazy">`
-          : `<span class="pi-marquee-initials" aria-hidden="true">${escPi(initials)}</span>`;
+          : vectorAvatar;
         const nameHtml = pi.profileLink
           ? `<a href="${escPi(pi.profileLink)}" target="_blank" rel="noopener noreferrer" class="pi-marquee-name">${escPi(pi.name)}</a>`
           : `<a href="#" class="pi-marquee-name is-placeholder" aria-disabled="true" onclick="return false;">${escPi(pi.name)}</a>`;

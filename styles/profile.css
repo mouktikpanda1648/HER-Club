@@ -720,29 +720,45 @@
 }
 
 @media (max-width: 600px) {
-  .profile-wrapper {
+  .profile-page-wrapper {
     padding: 1rem 0.75rem 3.5rem;
+    gap: 1rem;
   }
-  .profile-hero-card,
-  .hero-card {
-    padding: 1.15rem;
+  .profile-hero-banner {
+    padding: 1.25rem 1rem;
   }
   .hero-left {
     flex-direction: column;
     flex-basis: 100%;
+    gap: 0.9rem;
   }
-  .profile-avatar-box {
+  .profile-avatar {
     width: 64px;
     height: 64px;
     font-size: 1.35rem;
   }
-  .profile-name {
+  .profile-full-name {
     font-size: 1.38rem;
   }
-  .form-row-2,
-  .hero-actions {
+  .form-row-2 {
     grid-template-columns: 1fr;
-    flex-direction: column;
+  }
+  .hero-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+    width: 100%;
+  }
+  .hero-actions > a.btn-grad {
+    grid-column: 1 / -1;
+  }
+  .hero-actions > * {
+    flex: none;
+    width: 100%;
+    min-height: 40px;
+    padding: 0.55rem 0.75rem;
+    font-size: 0.72rem;
+    justify-content: center;
   }
   .profile-architectural-modal .modal-body {
     padding: 1rem;

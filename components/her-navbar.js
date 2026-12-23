@@ -575,6 +575,13 @@
             </a>
 
             <div class="her-nav-collapse" id="herNavMenu">
+              <div class="her-mobile-menu-head">
+                <span class="her-mobile-menu-title">Menu</span>
+                <button type="button" class="her-mobile-close-btn" data-her-close-menu="true" aria-label="Close navigation menu">
+                  <i class="bi bi-x-lg" aria-hidden="true"></i>
+                  <span>Close</span>
+                </button>
+              </div>
               <ul class="her-nav-list">
                 ${navLinksHtml}
               </ul>
@@ -602,13 +609,29 @@
     _bindEvents() {
       const toggler = this.querySelector('.her-nav-toggler');
       const collapse = this.querySelector('#herNavMenu');
+      const syncMenuState = (open) => {
+        if (!collapse) return;
+        collapse.classList.toggle('is-open', open);
+        if (toggler) {
+          toggler.setAttribute('aria-expanded', String(open));
+          toggler.setAttribute('aria-label', open ? 'Close navigation' : 'Toggle navigation');
+          const icon = toggler.querySelector('i');
+          if (icon) {
+            icon.className = open ? 'bi bi-x-lg' : 'bi bi-list';
+          }
+        }
+        if (open) this._setNavHidden(false);
+      };
+
       if (toggler && collapse) {
         toggler.addEventListener('click', () => {
-          const open = collapse.classList.toggle('is-open');
-          toggler.setAttribute('aria-expanded', String(open));
-          if (open) this._setNavHidden(false);
+          syncMenuState(!collapse.classList.contains('is-open'));
         });
       }
+
+      this.querySelector('[data-her-close-menu="true"]')?.addEventListener('click', () => {
+        syncMenuState(false);
+      });
 
       const themeBtn = this.querySelector('[data-her-theme-toggle]');
       if (themeBtn) {
@@ -624,8 +647,7 @@
         btn.addEventListener('click', () => {
           const userMenu = this.querySelector('.her-user-menu');
           userMenu?.classList.remove('is-open');
-          if (collapse) collapse.classList.remove('is-open');
-          if (toggler) toggler.setAttribute('aria-expanded', 'false');
+          syncMenuState(false);
           performLogout();
         });
       });
@@ -657,10 +679,9 @@
         });
       });
 
-      this.querySelectorAll('.her-dropdown-link, .her-nav-item:not(.has-dropdown) > .nav-link, .her-user-pill[data-route]').forEach(link => {
+      this.querySelectorAll('.her-dropdown-link, .her-nav-item:not(.has-dropdown) > .nav-link, .her-user-pill[data-route], .her-mobile-auth a[data-route]').forEach(link => {
         link.addEventListener('click', () => {
-          if (collapse) collapse.classList.remove('is-open');
-          if (toggler) toggler.setAttribute('aria-expanded', 'false');
+          syncMenuState(false);
           this.querySelectorAll('.her-nav-item.is-open').forEach(li => li.classList.remove('is-open'));
         });
       });

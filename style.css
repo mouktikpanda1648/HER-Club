@@ -838,50 +838,73 @@ a{color:inherit}
   font-size: clamp(1.2rem, 2.2vw, 1.55rem);
 }
 .pi-marquee-track {
-  gap: 1.35rem;
-  animation: scroll 28s linear infinite;
+  gap: 1.5rem;
+  animation: scroll 30s linear infinite;
 }
 .pi-marquee-card {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.9rem;
-  padding: 0.75rem 1.05rem;
-  border: 1.5px solid var(--line);
+  gap: 1.3rem;
+  padding: 1.2rem 1.5rem;
+  border: 2px solid transparent;
+  border-top: 4px solid transparent;
+  border-image: var(--g-h) 1;
   background: var(--surface);
-  min-width: 280px;
+  min-width: 390px;
+}
+.pi-marquee-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--g-h);
+  opacity: 0.06;
+  pointer-events: none;
 }
 .pi-marquee-photo {
-  width: 52px;
-  height: 52px;
-  border: 1.5px solid var(--line);
-  background: var(--g-h);
-  color: #ffffff;
+  width: 96px;
+  height: 96px;
+  border: 2px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   overflow: hidden;
+  position: relative;
+  z-index: 1;
+}
+.pi-marquee-photo::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--g-h);
 }
 .pi-marquee-photo img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.pi-marquee-initials {
-  font-family: var(--mono);
-  font-size: 0.95rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+.pi-marquee-avatar-svg {
+  width: 70px;
+  height: 70px;
+  opacity: 0.78;
 }
 .pi-marquee-meta {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.5rem;
   min-width: 0;
 }
 .pi-marquee-name {
   font-weight: 700;
-  font-size: 0.96rem;
+  font-size: 1.16rem;
   color: var(--ink);
   text-decoration: none;
   line-height: 1.25;
@@ -896,13 +919,17 @@ a{color:inherit}
   display: inline-block;
   align-self: flex-start;
   font-family: var(--mono);
-  font-size: 0.68rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  padding: 0.14rem 0.45rem;
-  border: 1px solid var(--line);
-  background: var(--paper);
-  color: var(--ink);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.28rem 0.7rem;
+  border: 1.5px solid var(--line);
+  border-left: 4px solid transparent;
+  border-image: var(--g-e) 1;
+  border-image-slice: 1;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
 }
 
 /* ===== JOURNEY (DARK ARCHITECTURAL BAND ALIGNED TO MASTER GRID) ===== */
