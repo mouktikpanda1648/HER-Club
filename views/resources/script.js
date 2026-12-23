@@ -103,42 +103,17 @@ export default class ResourcesView {
     grid.innerHTML = this._resources.map((item, idx) => {
       const t = HEX_THEMES[item.theme] || HEX_THEMES.reading;
       return `
-        <article class="res-box-card"
-          role="button"
-          tabindex="0"
-          data-res-id="${escapeHtml(item.id)}"
-          style="--card-g:${t.grad}; --card-glow:${t.glow};">
+        <a class="res-box-card"
+          href="${escapeHtml(item.url)}"
+          target="_blank"
+          rel="noopener noreferrer"
+          style="--card-g:${t.grad}; --card-glow:${t.glow}; text-decoration:none;">
           <div class="res-hex-wrap">${buildHexSvg(item.theme, idx)}</div>
           <h2 class="res-box-title">${escapeHtml(item.title)}</h2>
           <p class="res-box-desc">${escapeHtml(item.text)}</p>
-        </article>
+        </a>
       `;
     }).join('');
-  }
-
-  _openModal(id) {
-    const item = this._resources.find(r => String(r.id) === String(id));
-    if (!item) return;
-
-    const t = HEX_THEMES[item.theme] || HEX_THEMES.reading;
-    const modal = this.$('#resDetailModal');
-    if (!modal) return;
-    modal.style.setProperty('--modal-g', t.grad);
-
-    if (this.$('#modalResKicker')) this.$('#modalResKicker').textContent = `ADMIN DISPATCH · ${item.date}`;
-    if (this.$('#modalResTitle')) this.$('#modalResTitle').textContent = item.title;
-    if (this.$('#modalResDesc')) this.$('#modalResDesc').textContent = item.text;
-    if (this.$('#modalResSender')) this.$('#modalResSender').textContent = item.sender;
-    if (this.$('#modalResDate')) this.$('#modalResDate').textContent = item.date;
-
-    const link = this.$('#modalResLink');
-    if (link) {
-      link.href = item.url;
-      link.style.setProperty('--g', t.grad);
-    }
-
-    this.$('#resModalBackdrop')?.classList.add('open');
-    modal.classList.add('open');
   }
 
   async _loadBackendResources(signal) {
@@ -175,11 +150,6 @@ export default class ResourcesView {
     }
   }
 
-  _closeModal() {
-    this.$('#resModalBackdrop')?.classList.remove('open');
-    this.$('#resDetailModal')?.classList.remove('open');
-  }
-
   async init() {
     this._destroyed = false;
     this._abortController = new AbortController();
@@ -191,36 +161,10 @@ export default class ResourcesView {
     this.router?.hydrateLinks(this.container);
     this._renderGrid();
     this._loadBackendResources(signal);
-
-    const grid = this.$('#resourceGrid');
-    grid?.addEventListener('click', e => {
-      const card = e.target.closest('.res-box-card[data-res-id]');
-      if (card) this._openModal(card.getAttribute('data-res-id'));
-    }, { signal });
-
-    grid?.addEventListener('keydown', e => {
-      const card = e.target.closest('.res-box-card[data-res-id]');
-      if (!card) return;
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        this._openModal(card.getAttribute('data-res-id'));
-      }
-    }, { signal });
-
-    this.$('#resModalBackdrop')?.addEventListener('click', () => this._closeModal(), { signal });
-    this.$('#btnCloseResModal')?.addEventListener('click', () => this._closeModal(), { signal });
-    this.$('#btnDismissResModal')?.addEventListener('click', () => this._closeModal(), { signal });
-
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && this.$('#resDetailModal')?.classList.contains('open')) {
-        this._closeModal();
-      }
-    }, { signal });
   }
 
   destroy() {
     this._destroyed = true;
-    this._closeModal();
     if (this._abortController) {
       this._abortController.abort();
       this._abortController = null;
