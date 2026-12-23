@@ -154,7 +154,10 @@ export default class BlogEditorView {
     if (typeof window.mountHERBlogStudio === 'function') {
       this._studioInstance = window.mountHERBlogStudio({
         basePath: this.basePath,
-        assetBase: `${this.basePath}assets/`
+        assetBase: `${this.basePath}assets/`,
+        onTagsSync: (nextTags) => {
+          this._tagPicker?.setTags(nextTags || []);
+        }
       });
     }
 
