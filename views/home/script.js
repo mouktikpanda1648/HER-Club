@@ -262,9 +262,11 @@ export default class HomeView {
         }
       }, { passive: false, signal });
       annDrawer.addEventListener('shown.bs.collapse', () => {
+        document.documentElement.style.overflow = 'hidden';
         document.body.style.overflow = 'hidden';
       }, { signal });
       annDrawer.addEventListener('hidden.bs.collapse', () => {
+        document.documentElement.style.overflow = '';
         document.body.style.overflow = '';
       }, { signal });
       document.addEventListener('click', e => {
@@ -940,6 +942,7 @@ export default class HomeView {
 
     try { this._bsCollapse?.dispose(); } catch (_) {}
     this._bsCollapse = null;
+    document.documentElement.style.overflow = '';
     document.body.style.overflow = '';
   }
 }
