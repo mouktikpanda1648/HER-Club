@@ -822,8 +822,8 @@ export default class HomeView {
           ? `<img src="${escPi(this._asset(pi.photo))}" alt="${escPi(pi.name)}" loading="lazy">`
           : vectorAvatar;
         const nameHtml = pi.profileLink
-          ? `<a href="${escPi(pi.profileLink)}" target="_blank" rel="noopener noreferrer" class="pi-marquee-name">${escPi(pi.name)}</a>`
-          : `<a href="#" class="pi-marquee-name is-placeholder" aria-disabled="true" onclick="return false;">${escPi(pi.name)}</a>`;
+          ? `<a href="${escPi(pi.profileLink)}" target="_blank" rel="noopener noreferrer" class="pi-marquee-name"><span>${escPi(pi.name)}</span> <i class="bi bi-arrow-up-right" style="font-size:0.75em;opacity:0.75;" aria-hidden="true"></i></a>`
+          : `<a href="#" class="pi-marquee-name is-placeholder" aria-disabled="true" onclick="return false;"><span>${escPi(pi.name)}</span> <i class="bi bi-arrow-up-right" style="font-size:0.75em;opacity:0.45;" aria-hidden="true"></i></a>`;
         return `
           <article class="pi-marquee-card">
             <div class="pi-marquee-photo">${photoHtml}</div>

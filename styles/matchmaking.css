@@ -1517,3 +1517,15 @@
     font-size: 0.65rem;
   }
 }
+
+.mini-ctrl-btn.is-profile-apply,
+.ext-mini-btn.is-profile-apply {
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  border-color: var(--line);
+}
+
+.mini-ctrl-btn.is-profile-apply:hover,
+.ext-mini-btn.is-profile-apply:hover {
+  opacity: 0.9;
+}

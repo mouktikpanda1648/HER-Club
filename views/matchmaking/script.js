@@ -48,7 +48,7 @@ export default class MatchmakingView {
     this._destroyed = false;
 
     // View state
-    this.selectedTags = this._getUserDefaultTags();
+    this.selectedTags = [];
     this._professors = [];
     this._myRequestsByPi = new Map();
     this.statusFilter = 'all';
@@ -538,8 +538,16 @@ export default class MatchmakingView {
     this._refreshTagViews();
   }
 
-  _resetProfileTags() {
-    this.selectedTags = this._getUserDefaultTags();
+  async _resetProfileTags() {
+    const profileTags = this._getUserDefaultTags();
+    if (!profileTags.length) {
+      await showAlertModal({
+        title: 'No Profile Tags',
+        message: 'You have not added any research tags to your profile yet. Add tags in Edit Profile or search above.'
+      });
+      return;
+    }
+    this.selectedTags = profileTags;
     this._refreshTagViews();
   }
 
@@ -784,7 +792,7 @@ export default class MatchmakingView {
   }
 
   _resetAllFilters() {
-    this.selectedTags = this._getUserDefaultTags();
+    this.selectedTags = [];
     if (this._dom.searchInput) this._dom.searchInput.value = '';
     this._setSortMode('best-match');
     this._setStatusFilter('all');
@@ -887,8 +895,8 @@ export default class MatchmakingView {
          </button>`;
 
     const profNameHtml = prof.profileLink
-      ? `<a href="${escapeHtml(prof.profileLink)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">${escapeHtml(prof.name)}</a>`
-      : `<a href="#" style="color:inherit;text-decoration:none;cursor:default;" aria-disabled="true" onclick="return false;">${escapeHtml(prof.name)}</a>`;
+      ? `<a href="${escapeHtml(prof.profileLink)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:0.32rem;"><span>${escapeHtml(prof.name)}</span><i class="bi bi-arrow-up-right" style="font-size:0.75em;opacity:0.75;" aria-hidden="true"></i></a>`
+      : `<a href="#" style="color:inherit;text-decoration:none;cursor:default;display:inline-flex;align-items:center;gap:0.32rem;" aria-disabled="true" onclick="return false;"><span>${escapeHtml(prof.name)}</span><i class="bi bi-arrow-up-right" style="font-size:0.75em;opacity:0.45;" aria-hidden="true"></i></a>`;
 
     return `
       <article class="prof-card ${prof.isOpen ? '' : 'is-closed'}" style="--prof-g:${prof.grad}; --prof-glow:${prof.glow};">
