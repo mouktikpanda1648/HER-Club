@@ -39,9 +39,6 @@
         <div class="tag-pool-wrap thin-tag-scroll" id="selectedTagsRow" aria-label="Active research tags"></div>
 
         <div class="console-tag-actions">
-          <button type="button" class="mini-ctrl-btn is-profile-apply" id="resetTagsBtn" title="Apply tags saved in your profile">
-            <i class="bi bi-person-check" aria-hidden="true"></i> Apply Profile Tags
-          </button>
           <button type="button" class="mini-ctrl-btn" id="clearTagsBtn" title="Clear all active tags">
             Clear
           </button>
@@ -90,7 +87,7 @@
           </div>
 
           <button type="button" class="ext-mini-btn is-profile-apply" id="extResetBtn" title="Apply tags saved in your profile">
-            <i class="bi bi-person-check" aria-hidden="true"></i> Profile Tags
+            <i class="bi bi-stars" aria-hidden="true"></i> Customise for me
           </button>
           <button type="button" class="ext-mini-btn" id="extClearBtn">
             Clear All
@@ -101,7 +98,10 @@
         <div class="ext-active-tags" id="extActiveTags"></div>
       </div>
 
-      <div class="console-bottom-bar">
+      <div class="console-bottom-bar" style="justify-content: space-between;">
+        <button type="button" class="mini-ctrl-btn is-profile-apply" id="resetTagsBtn" title="Apply tags saved in your profile">
+          <i class="bi bi-stars" aria-hidden="true"></i> Customise for me
+        </button>
         <div class="status-filter-group" id="statusFilterGroup" role="group" aria-label="Filter by availability status">
           <button type="button" class="status-filter-btn active" data-status="all">All</button>
           <button type="button" class="status-filter-btn" data-status="open">
